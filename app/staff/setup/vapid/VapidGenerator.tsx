@@ -9,6 +9,7 @@ const b64url = (buf: ArrayBuffer | Uint8Array) =>
 export function VapidGenerator() {
   const [keys, setKeys] = useState<{ pub: string; priv: string } | null>(null);
   const [copied, setCopied] = useState("");
+  const [cron, setCron] = useState("");
 
   async function generate() {
     const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
@@ -23,7 +24,22 @@ export function VapidGenerator() {
     setTimeout(() => setCopied(""), 1500);
   }
 
+  const cronPanel = (
+    <div className="panel">
+      <strong>CRON_SECRET (rappels automatiques)</strong>
+      <p className="muted">Protège l&apos;envoi quotidien des rappels aux clients inactifs.</p>
+      <button className="secondary" onClick={() => setCron(b64url(crypto.getRandomValues(new Uint8Array(24))))}>Générer un secret</button>
+      {cron && (
+        <>
+          <code style={{ wordBreak: "break-all", fontSize: 12 }}>{cron}</code>
+          <button className="secondary" onClick={() => copy("cron", cron)}>{copied === "cron" ? "Copié ✓" : "Copier"}</button>
+        </>
+      )}
+    </div>
+  );
+
   return (
+    <>
     <div className="panel">
       <button onClick={generate}>{keys ? "Générer une nouvelle paire" : "Générer les clés"}</button>
       {keys && (
@@ -38,5 +54,7 @@ export function VapidGenerator() {
         </>
       )}
     </div>
+    {cronPanel}
+    </>
   );
 }

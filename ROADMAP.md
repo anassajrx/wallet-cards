@@ -79,17 +79,20 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · ⏸ blocked on owner
 ### Phase 3b — Staff messages ✅ (code done, needs owner test)
 - ✅ `/staff/broadcast`: staff write a title + message → confirm step shows the exact number of subscribed customers → send to all of their business's subscribed customers. Membership checked server-side; each card reached is logged in `notifications` (kind `broadcast`). Limits: title 60, message 200 chars.
 
-### Phase 3c — Customer scans to get a stamp ⏸ (owner to choose the design)
-Owner wants customers to scan a counter QR themselves (staff don't scan). Options proposed (anti-cheat):
-1. **Rotating one-time QR** on a staff phone/tablet (changes every ~30 s, works once) — recommended.
-2. **Printed sticker** QR with a per-customer cooldown (e.g. one stamp per few hours) — for shops without a screen.
-Don't build until the owner picks.
+### Phase 3c — Three stamping modes, owner switches anytime 🟡 (owner decision 2026-12-19)
+1. **staff_scan** (default): staff scan the customer's card QR (current flow).
+2. **live_qr**: a staff phone/tablet shows a QR that changes every ~30 s and works once; the customer scans it.
+3. **sticker**: one printed QR per program; the customer scans it; one stamp per customer per N hours (owner sets N).
+Staff scanning always keeps working in every mode.
 
 ### Phase 4 — Google Wallet ⬜
 - Loyalty class per program, loyalty object per card, "Add to Google Wallet" save link, update object on stamp.
 
-### Phase 5 — Inactive-customer reminders ⬜
-- Vercel Cron → `/api/cron/reminders` sends a push (and Google Wallet message) to cards inactive for N days.
+### Phase 5 — Inactive-customer reminders ✅ (code done; ⏸ owner adds `CRON_SECRET`)
+- ✅ `vercel.json` cron: daily 10:00 UTC → `GET /api/cron/reminders` (requires `Authorization: Bearer $CRON_SECRET`, which Vercel sends itself once the env var exists)
+- ✅ `lib/reminders.ts`: cards with a push subscription and no activity for `programs.reminder_days` (default 21) get one push per inactivity period ("Plus que N tampons…" or "Votre récompense vous attend"); logged as `reminder` in `notifications`
+- ✅ `CRON_SECRET` generator on `/staff/setup/vapid` (browser-only)
+- Later: Google Wallet message for Android cards once Phase 4 exists; per-business reminder text/days editor.
 
 ### Later
 - Multi-business owner dashboard + signup, program editor, stats.
@@ -120,6 +123,7 @@ npm run dev                  # http://localhost:3000
 ```
 
 ## Batch log
+- **Batch 5 (2026-12-19)** — Phase 5 reminders (daily cron). Owner then asked for all three stamping modes (Phase 3c).
 - **Batch 4 (2026-12-19)** — Owner got a push on iPhone. Added `/staff/broadcast` (custom message to all subscribed customers). Waiting on owner's choice for customer-side stamping.
 - **Batch 3 (2026-12-19)** — Owner reported the site works. Phase 3 Web Push code (waiting on VAPID env vars).
 - **Batch 2 (2026-12-19)** — Owner deployed (Supabase project + Vercel, new `sb_publishable_`/`sb_secret_` keys — supported by supabase-js ≥2.5x, used as ANON / SERVICE_ROLE env vars). Phase 2 scanner + recent activity. Agents in the cloud container cannot open `*.vercel.app` (network block), so live tests are done by the owner on phones.
@@ -128,7 +132,7 @@ npm run dev                  # http://localhost:3000
 ## Next batch (start here)
 1. Owner sets `NEXT_PUBLIC_APP_URL=https://wallet-ma.vercel.app` on Vercel and redeploys (QR codes use it; `lib/env.ts` falls back to Vercel's production domain if it's empty).
 2. Owner generates keys at `/staff/setup/vapid`, adds them in Vercel, redeploys, and tests push on an iPhone (card added to Home Screen → Activer → staff adds a stamp).
-3. Phase 5 (reminders) is next and reuses `pushToCard`: Vercel Cron daily → `/api/cron/reminders` (protected by `CRON_SECRET`), cards with `last_activity_at` older than `programs.reminder_days`, at most one reminder per period (check `notifications`).
+3. Owner adds `CRON_SECRET` (generated at `/staff/setup/vapid`) and redeploys; check the cron appears in Vercel > Settings > Cron Jobs.
 4. Phase 4 (Google Wallet) needs the owner's Google Wallet issuer account + service account first — all via Google Pay & Wallet Console and Google Cloud Console in the browser; the service account JSON key is pasted into a Vercel env var.
 
 ## Known gaps / ideas

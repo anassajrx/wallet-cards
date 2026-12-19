@@ -16,6 +16,7 @@ export default async function VapidSetup() {
       <ol className="steps">
         <li>Touchez <b>Générer les clés</b>.</li>
         <li>Dans Vercel &gt; Settings &gt; Environment Variables, ajoutez <code>NEXT_PUBLIC_VAPID_PUBLIC_KEY</code>, <code>VAPID_PRIVATE_KEY</code> et <code>VAPID_SUBJECT</code> = <code>mailto:</code> + votre email.</li>
+        <li>Pour les rappels automatiques, ajoutez aussi <code>CRON_SECRET</code> (bouton plus bas).</li>
         <li>Redéployez le site (Deployments &gt; ⋯ &gt; Redeploy).</li>
       </ol>
       <VapidGenerator />
