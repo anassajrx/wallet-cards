@@ -34,6 +34,7 @@ export default async function StaffCardPage({ params }: { params: Promise<{ toke
         ))}
         <p className="muted">Récompenses offertes : {card.rewards_redeemed}</p>
       </div>
+      <Link className="btn" href="/staff/scan">📷 Scanner la carte suivante</Link>
       <Link className="btn secondary" href="/staff">Retour</Link>
     </main>
   );

@@ -36,3 +36,7 @@ button:disabled { opacity: .5; }
 .qr svg { width: 200px; height: 200px; }
 .steps { padding-left: 20px; font-size: 14px; line-height: 1.6; }
 .row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.scanner { position: relative; margin-top: 16px; border-radius: 16px; overflow: hidden; background: #000; aspect-ratio: 3 / 4; }
+.scanner video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scanner-frame { position: absolute; inset: 18%; border: 3px solid rgba(255,255,255,.85); border-radius: 16px; }
+.scanner .error { position: absolute; left: 12px; right: 12px; bottom: 12px; background: #fff; padding: 10px; border-radius: 10px; }

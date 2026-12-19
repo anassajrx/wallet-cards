@@ -50,7 +50,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · ⏸ blocked on owner
 
 ## Phases
 
-### Phase 1 — Foundation ✅ (code done; ⏸ owner must create Supabase + Vercel, see "Deploy")
+### Phase 1 — Foundation ✅ (deployed by owner 2026-12-19)
 - ✅ Next.js 16 app skeleton (App Router, TS, `proxy.ts` refreshes staff session), env example, this roadmap
 - ✅ Supabase schema migration (`supabase/migrations/0001_init.sql`) + demo seed (`supabase/seed.sql`). Tested in PGlite: add, reward count, redeem, permission check.
 - ✅ Customer join page `/join/[slug]` (first name + optional phone; cookie remembers the card on that device)
@@ -59,8 +59,9 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · ⏸ blocked on owner
 - ✅ Staff card page `/staff/card/[token]`: +1 stamp or +N points, "Offrir la récompense", last 5 events
 - ✅ Deploy notes (below)
 
-### Phase 2 — Staff scanner ⬜
-- In-app camera QR scanner at `/staff` (for phones whose camera app doesn't open links), recent activity list.
+### Phase 2 — Staff scanner ✅ (code done, needs a real-phone test)
+- ✅ In-app camera QR scanner `/staff/scan` (getUserMedia + `jsqr`, works on iPhone Safari; decode tested offline)
+- ✅ "Scanner la carte suivante" button after adding stamps; recent activity (last 10) on `/staff`
 
 ### Phase 3 — Web Push for the iPhone/web card ⬜
 - Service worker, VAPID keys, subscribe button on `/c/[token]`, send push on stamp/reward.
@@ -100,12 +101,12 @@ npm run dev                  # http://localhost:3000
 ```
 
 ## Batch log
+- **Batch 2 (2026-12-19)** — Owner deployed (Supabase project + Vercel, new `sb_publishable_`/`sb_secret_` keys — supported by supabase-js ≥2.5x, used as ANON / SERVICE_ROLE env vars). Phase 2 scanner + recent activity. Agents in the cloud container cannot open `*.vercel.app` (network block), so live tests are done by the owner on phones.
 - **Batch 1 (2026-12-19)** — Phase 1 done: schema (multi-business, stamps/points), join, customer card, staff login, add stamp/points, redeem, join QR poster. Build passes (`next build`). Not yet tested against a real Supabase project (waiting on owner's Supabase + Vercel setup).
 
 ## Next batch (start here)
-1. After the owner deploys: smoke-test the full flow on real phones, fix anything found.
-2. Phase 2: in-app camera scanner at `/staff/scan` (e.g. `BarcodeDetector` with a small fallback lib), recent customers list on `/staff`.
-3. Then Phase 3 (Web Push).
+1. Owner phone test results → fix anything found. Check `NEXT_PUBLIC_APP_URL` equals the real Vercel production URL (QR codes use it).
+2. Phase 3: Web Push (service worker `public/sw.js`, VAPID env vars, subscribe button on `/c/[token]` shown only when installed on iPhone, `web-push` send on add/redeem, `push_subscriptions` table already exists).
 
 ## Known gaps / ideas
 - No rate limit on `/join` (anyone can create cards); add a simple limit (e.g. Vercel firewall rule or Supabase function) before going public.

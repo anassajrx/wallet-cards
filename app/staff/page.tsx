@@ -22,6 +22,13 @@ export default async function StaffHome({ searchParams }: { searchParams: Promis
     ? await supabase.from("programs").select("name, slug, business_id").in("business_id", businessIds)
     : { data: [] };
 
+  // Recent activity across this staff member's businesses (RLS limits it to their cards).
+  const { data: recent } = await supabase
+    .from("stamp_events")
+    .select("kind, amount, created_at, card:cards(public_token, customer:customers(first_name))")
+    .order("created_at", { ascending: false })
+    .limit(10);
+
   return (
     <main>
       <h1>Espace commerçant</h1>
@@ -32,13 +39,28 @@ export default async function StaffHome({ searchParams }: { searchParams: Promis
       )}
 
       <div className="panel">
-        <strong>Ajouter des tampons</strong>
-        <p className="muted">Scannez le QR code de la carte client avec l&apos;appareil photo du téléphone. Ou collez le code :</p>
+        <strong>Ajouter des tampons ou des points</strong>
+        <Link className="btn" href="/staff/scan">📷 Scanner une carte</Link>
+        <p className="muted">Ou collez le lien / code de la carte :</p>
         <form action={openCard}>
           <input name="code" placeholder="Lien ou code de la carte" autoComplete="off" />
-          <button type="submit">Ouvrir la carte</button>
+          <button className="secondary" type="submit">Ouvrir la carte</button>
           {bad && <div className="error">Code invalide.</div>}
         </form>
+      </div>
+
+      <div className="panel">
+        <strong>Activité récente</strong>
+        {(recent ?? []).length === 0 && <p className="muted">Aucune activité pour l&apos;instant.</p>}
+        {(recent ?? []).map((e, i) => {
+          const card = e.card as unknown as { public_token: string; customer: { first_name: string } } | null;
+          return (
+            <Link className="row" key={i} href={card ? `/staff/card/${card.public_token}` : "/staff"} style={{ color: "inherit", textDecoration: "none" }}>
+              <span>{card?.customer.first_name ?? "?"} · {e.kind === "add" ? `+${e.amount}` : "🎁 récompense"}</span>
+              <span className="muted">{new Date(e.created_at).toLocaleString("fr-MA", { timeZone: "Africa/Casablanca", dateStyle: "short", timeStyle: "short" })}</span>
+            </Link>
+          );
+        })}
       </div>
 
       {(programs ?? []).map((p) => (
