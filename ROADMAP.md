@@ -50,13 +50,14 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · ⏸ blocked on owner
 
 ## Phases
 
-### Phase 1 — Foundation 🟡
-- ✅ Next.js app skeleton, env example, this roadmap
-- ✅ Supabase schema migration (`supabase/migrations/0001_init.sql`) + demo seed (`supabase/seed.sql`)
-- ⬜ Customer join page `/join/[slug]`
-- ⬜ Customer card page `/c/[token]` with QR + PWA manifest (Add to Home Screen)
-- ⬜ Staff login `/staff/login` + card page `/staff/card/[token]` (+1 stamp, redeem reward)
-- ⬜ Deploy notes (Vercel + Supabase)
+### Phase 1 — Foundation ✅ (code done; ⏸ owner must create Supabase + Vercel, see "Deploy")
+- ✅ Next.js 16 app skeleton (App Router, TS, `proxy.ts` refreshes staff session), env example, this roadmap
+- ✅ Supabase schema migration (`supabase/migrations/0001_init.sql`) + demo seed (`supabase/seed.sql`). Tested in PGlite: add, reward count, redeem, permission check.
+- ✅ Customer join page `/join/[slug]` (first name + optional phone; cookie remembers the card on that device)
+- ✅ Customer card page `/c/[token]`: stamps or points, QR for staff, auto-refresh every 10 s, per-card PWA manifest + icons, iPhone/Android "Add to Home Screen" help
+- ✅ Staff login `/staff/login` (Supabase email+password), home `/staff` (paste code, join links), printable join QR `/staff/qr/[slug]`
+- ✅ Staff card page `/staff/card/[token]`: +1 stamp or +N points, "Offrir la récompense", last 5 events
+- ✅ Deploy notes (below)
 
 ### Phase 2 — Staff scanner ⬜
 - In-app camera QR scanner at `/staff` (for phones whose camera app doesn't open links), recent activity list.
@@ -76,6 +77,21 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · ⏸ blocked on owner
 
 ---
 
+## Code map
+- `supabase/migrations/` schema · `supabase/seed.sql` demo business
+- `lib/supabase/admin.ts` service-role client (server only) · `lib/supabase/server.ts` staff session client · `lib/staff.ts` `requireStaff()`
+- `components/LoyaltyCard.tsx` card visual (stamps or points)
+- `app/join/[slug]` join · `app/c/[token]` customer card (+ `manifest.webmanifest` route) · `app/staff/*` staff area
+- `app/icon.tsx`, `app/apple-icon.tsx` generated PNG icons
+
+## Deploy (owner steps, one time)
+1. **Supabase**: create a project (free) → SQL Editor → run `supabase/migrations/0001_init.sql`, then `supabase/seed.sql`.
+2. **Staff account**: Authentication → Users → Add user (email + password, auto-confirm). Then run the `insert into public.staff ...` snippet at the end of `seed.sql` with that email.
+3. **Vercel**: New Project → import `anassajrx/wallet-cards` (framework auto-detected: Next.js).
+   Environment Variables (from Supabase → Project Settings → API): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
+   `SUPABASE_SERVICE_ROLE_KEY` (secret!), and `NEXT_PUBLIC_APP_URL` = the Vercel URL (e.g. `https://wallet-cards.vercel.app`). Deploy.
+4. Test: open `/staff`, log in, tap "Afficher le QR d'inscription", scan it with a phone, get a card, then scan the card QR with the staff phone and tap "+1 tampon".
+
 ## How to run locally
 ```bash
 cp .env.example .env.local   # fill Supabase values
@@ -84,4 +100,14 @@ npm run dev                  # http://localhost:3000
 ```
 
 ## Batch log
-- **Batch 1 (2026-12-19)** — started: skeleton + roadmap.
+- **Batch 1 (2026-12-19)** — Phase 1 done: schema (multi-business, stamps/points), join, customer card, staff login, add stamp/points, redeem, join QR poster. Build passes (`next build`). Not yet tested against a real Supabase project (waiting on owner's Supabase + Vercel setup).
+
+## Next batch (start here)
+1. After the owner deploys: smoke-test the full flow on real phones, fix anything found.
+2. Phase 2: in-app camera scanner at `/staff/scan` (e.g. `BarcodeDetector` with a small fallback lib), recent customers list on `/staff`.
+3. Then Phase 3 (Web Push).
+
+## Known gaps / ideas
+- No rate limit on `/join` (anyone can create cards); add a simple limit (e.g. Vercel firewall rule or Supabase function) before going public.
+- Staff accounts are created by hand in Supabase; an owner dashboard to invite staff comes with the multi-business dashboard.
+- One card per device per program via cookie; no phone-number dedupe yet.
