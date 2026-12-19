@@ -28,6 +28,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · ⏸ blocked on owner
 | Reward rules | Each program is either **stamps** (e.g. 10 visits → reward) or **points** (staff adds N points, goal → reward). Each program has its own card design (colors, icon, reward text). | Fits cafés and salons (stamps) and shops (points). |
 | Customer identity | No customer login. Each card has an unguessable `public_token`; the card URL is `/c/<token>` | Zero friction at the counter. |
 | Language | Screens in **French** (Moroccan café market, like Rewardly) | Easy to translate later. |
+| Owner works **browser-only** | Never ask the owner to run anything on a computer (no terminal, no npx). Every owner step must be doable in a browser: Vercel/Supabase/Google consoles, or a setup page in this app (e.g. `/staff/setup/vapid`). | Owner's rule (2026-12-19). |
 | Secrets | Only in Vercel env vars / `.env.local`; see `.env.example` | Repo is public. |
 
 ## Data model (Supabase, `supabase/migrations/`)
@@ -73,6 +74,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · ⏸ blocked on owner
 - ✅ `POST /api/push/subscribe` stores the subscription (service role, by card token)
 - ✅ `lib/push.ts`: after +stamp/points → "+1 tampon ! Plus que N…", goal reached → "🎁 Votre récompense est prête", redeem → "Merci !". Sent with `after()` so staff don't wait; dead subscriptions (404/410) are deleted; sends logged in `notifications`
 - Push is silently off until `NEXT_PUBLIC_VAPID_PUBLIC_KEY` + `VAPID_PRIVATE_KEY` + `VAPID_SUBJECT` are set on Vercel (then redeploy).
+- ✅ `/staff/setup/vapid` (staff login): generates the VAPID key pair in the browser with Web Crypto, Copy buttons, nothing sent to the server.
 
 ### Phase 4 — Google Wallet ⬜
 - Loyalty class per program, loyalty object per card, "Add to Google Wallet" save link, update object on stamp.
@@ -115,9 +117,9 @@ npm run dev                  # http://localhost:3000
 
 ## Next batch (start here)
 1. Owner sets `NEXT_PUBLIC_APP_URL=https://wallet-ma.vercel.app` on Vercel and redeploys (QR codes use it; `lib/env.ts` falls back to Vercel's production domain if it's empty).
-2. Owner adds VAPID keys and tests push on an iPhone (card added to Home Screen → Activer → staff adds a stamp).
+2. Owner generates keys at `/staff/setup/vapid`, adds them in Vercel, redeploys, and tests push on an iPhone (card added to Home Screen → Activer → staff adds a stamp).
 3. Phase 5 (reminders) is next and reuses `pushToCard`: Vercel Cron daily → `/api/cron/reminders` (protected by `CRON_SECRET`), cards with `last_activity_at` older than `programs.reminder_days`, at most one reminder per period (check `notifications`).
-4. Phase 4 (Google Wallet) needs the owner's Google Wallet issuer account + service account first.
+4. Phase 4 (Google Wallet) needs the owner's Google Wallet issuer account + service account first — all via Google Pay & Wallet Console and Google Cloud Console in the browser; the service account JSON key is pasted into a Vercel env var.
 
 ## Known gaps / ideas
 - No rate limit on `/join` (anyone can create cards); add a simple limit (e.g. Vercel firewall rule or Supabase function) before going public.
