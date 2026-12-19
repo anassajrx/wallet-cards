@@ -1,0 +1,45 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import QRCode from "qrcode";
+import { LoyaltyCard } from "@/components/LoyaltyCard";
+import { appUrl } from "@/lib/env";
+import { getCardByToken } from "./data";
+import { AutoRefresh } from "./AutoRefresh";
+import { InstallHint } from "./InstallHint";
+
+export const dynamic = "force-dynamic";
+
+type Props = { params: Promise<{ token: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { token } = await params;
+  const card = await getCardByToken(token);
+  if (!card) return {};
+  return {
+    title: `${card.program.business.name} – Fidélité`,
+    manifest: `/c/${token}/manifest.webmanifest`,
+    appleWebApp: { capable: true, title: card.program.business.name, statusBarStyle: "default" },
+    robots: { index: false },
+  };
+}
+
+export default async function CardPage({ params }: Props) {
+  const { token } = await params;
+  const card = await getCardByToken(token);
+  if (!card) notFound();
+
+  // Staff scan this QR with their phone camera; it opens the staff page for this card.
+  const qrSvg = await QRCode.toString(`${appUrl()}/staff/card/${token}`, { type: "svg", margin: 1 });
+
+  return (
+    <main>
+      <AutoRefresh />
+      <LoyaltyCard card={card} />
+      <div className="qr">
+        <div dangerouslySetInnerHTML={{ __html: qrSvg }} />
+        <p className="muted">Montrez ce code en caisse pour recevoir vos {card.program.kind === "stamps" ? "tampons" : "points"}.</p>
+      </div>
+      <InstallHint />
+    </main>
+  );
+}

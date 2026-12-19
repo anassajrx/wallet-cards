@@ -1,0 +1,38 @@
+:root { --bg: #f6f3ee; --fg: #1c1917; --muted: #78716c; --line: #e7e2da; --accent: #c2410c; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--fg);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 440px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 24px; margin: 8px 0 4px; }
+p.muted, .muted { color: var(--muted); font-size: 14px; }
+.panel { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-top: 16px; }
+label { display: block; font-size: 14px; margin: 12px 0 6px; }
+input { width: 100%; padding: 12px; font-size: 16px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+button, .btn { display: inline-block; width: 100%; padding: 14px; margin-top: 14px; font-size: 16px; font-weight: 600;
+  border: 0; border-radius: 12px; background: var(--fg); color: #fff; text-align: center; text-decoration: none; cursor: pointer; }
+button.secondary, .btn.secondary { background: #fff; color: var(--fg); border: 1px solid var(--line); }
+button.accent { background: var(--accent); }
+button:disabled { opacity: .5; }
+.error { color: #b91c1c; font-size: 14px; margin-top: 8px; }
+.ok { color: #15803d; font-size: 14px; margin-top: 8px; }
+
+.lcard { border-radius: 20px; padding: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.15); }
+.lcard-head { display: flex; gap: 12px; align-items: center; }
+.lcard-logo { width: 44px; height: 44px; border-radius: 12px; object-fit: cover; background: rgba(255,255,255,.15); }
+.lcard-initial { display: grid; place-items: center; font-weight: 700; font-size: 20px; }
+.lcard-biz { font-weight: 700; font-size: 18px; }
+.lcard-prog { opacity: .8; font-size: 13px; }
+.stamps { display: grid; gap: 10px; margin: 20px 0; }
+.stamp { aspect-ratio: 1; border: 2px dashed; border-radius: 50%; display: grid; place-items: center; font-size: 22px; opacity: .55; }
+.stamp.on { border-style: solid; opacity: 1; background: rgba(255,255,255,.15); }
+.points { margin: 20px 0; }
+.points-num { font-size: 40px; font-weight: 800; }
+.points-num span { font-size: 16px; font-weight: 500; opacity: .8; }
+.bar { height: 10px; border: 1px solid; border-radius: 99px; overflow: hidden; margin-top: 8px; }
+.bar > div { height: 100%; }
+.lcard-foot { display: flex; justify-content: space-between; font-size: 14px; opacity: .9; gap: 8px; }
+
+.qr { background: #fff; border-radius: 16px; padding: 16px; text-align: center; margin-top: 16px; border: 1px solid var(--line); }
+.qr svg { width: 200px; height: 200px; }
+.steps { padding-left: 20px; font-size: 14px; line-height: 1.6; }
+.row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
