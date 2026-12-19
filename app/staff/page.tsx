@@ -72,6 +72,7 @@ export default async function StaffHome({ searchParams }: { searchParams: Promis
         </div>
       ))}
 
+      <Link className="btn" href="/staff/broadcast">🔔 Envoyer une notification</Link>
       <Link className="btn secondary" href="/staff/setup/vapid">Configurer les notifications</Link>
       <form action={logout}><button className="secondary" type="submit">Se déconnecter</button></form>
     </main>

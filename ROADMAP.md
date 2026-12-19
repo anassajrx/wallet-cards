@@ -68,13 +68,22 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · ⏸ blocked on owner
 - ✅ In-app camera QR scanner `/staff/scan` (getUserMedia + `jsqr`, works on iPhone Safari; decode tested offline)
 - ✅ "Scanner la carte suivante" button after adding stamps; recent activity (last 10) on `/staff`
 
-### Phase 3 — Web Push for the iPhone/web card 🟡 (code done; ⏸ owner adds VAPID env vars, then phone test)
+### Phase 3 — Web Push for the iPhone/web card ✅ (owner confirmed a push on iPhone, 2026-12-19)
 - ✅ Service worker `public/sw.js` (shows push, tap opens the card)
 - ✅ `PushButton` on `/c/[token]`: "Activer les notifications"; hidden on iPhone until the card runs from the Home Screen (iOS rule)
 - ✅ `POST /api/push/subscribe` stores the subscription (service role, by card token)
 - ✅ `lib/push.ts`: after +stamp/points → "+1 tampon ! Plus que N…", goal reached → "🎁 Votre récompense est prête", redeem → "Merci !". Sent with `after()` so staff don't wait; dead subscriptions (404/410) are deleted; sends logged in `notifications`
 - Push is silently off until `NEXT_PUBLIC_VAPID_PUBLIC_KEY` + `VAPID_PRIVATE_KEY` + `VAPID_SUBJECT` are set on Vercel (then redeploy).
 - ✅ `/staff/setup/vapid` (staff login): generates the VAPID key pair in the browser with Web Crypto, Copy buttons, nothing sent to the server.
+
+### Phase 3b — Staff messages ✅ (code done, needs owner test)
+- ✅ `/staff/broadcast`: staff write a title + message → confirm step shows the exact number of subscribed customers → send to all of their business's subscribed customers. Membership checked server-side; each card reached is logged in `notifications` (kind `broadcast`). Limits: title 60, message 200 chars.
+
+### Phase 3c — Customer scans to get a stamp ⏸ (owner to choose the design)
+Owner wants customers to scan a counter QR themselves (staff don't scan). Options proposed (anti-cheat):
+1. **Rotating one-time QR** on a staff phone/tablet (changes every ~30 s, works once) — recommended.
+2. **Printed sticker** QR with a per-customer cooldown (e.g. one stamp per few hours) — for shops without a screen.
+Don't build until the owner picks.
 
 ### Phase 4 — Google Wallet ⬜
 - Loyalty class per program, loyalty object per card, "Add to Google Wallet" save link, update object on stamp.
@@ -111,6 +120,7 @@ npm run dev                  # http://localhost:3000
 ```
 
 ## Batch log
+- **Batch 4 (2026-12-19)** — Owner got a push on iPhone. Added `/staff/broadcast` (custom message to all subscribed customers). Waiting on owner's choice for customer-side stamping.
 - **Batch 3 (2026-12-19)** — Owner reported the site works. Phase 3 Web Push code (waiting on VAPID env vars).
 - **Batch 2 (2026-12-19)** — Owner deployed (Supabase project + Vercel, new `sb_publishable_`/`sb_secret_` keys — supported by supabase-js ≥2.5x, used as ANON / SERVICE_ROLE env vars). Phase 2 scanner + recent activity. Agents in the cloud container cannot open `*.vercel.app` (network block), so live tests are done by the owner on phones.
 - **Batch 1 (2026-12-19)** — Phase 1 done: schema (multi-business, stamps/points), join, customer card, staff login, add stamp/points, redeem, join QR poster. Build passes (`next build`). Not yet tested against a real Supabase project (waiting on owner's Supabase + Vercel setup).

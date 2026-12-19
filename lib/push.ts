@@ -15,30 +15,65 @@ function configure(): boolean {
   return configured;
 }
 
-// Sends a push to every device subscribed to this card. Removes dead subscriptions.
-export async function pushToCard(cardId: string, kind: string, payload: PushPayload) {
-  if (!configure()) return;
+type Sub = { id: string; card_id: string; endpoint: string; p256dh: string; auth: string };
+
+export function pushConfigured() {
+  return configure();
+}
+
+// Sends one payload (or a payload per sub) to many subscriptions, 50 at a time.
+// Removes dead subscriptions and logs one row per card reached. Returns cards reached.
+async function sendToSubs(subs: Sub[], kind: string, payloadFor: (s: Sub) => PushPayload) {
   const db = adminClient();
-  const { data: subs } = await db.from("push_subscriptions").select("id, endpoint, p256dh, auth").eq("card_id", cardId);
-  if (!subs?.length) return;
-  let sent = 0;
-  await Promise.all(
-    subs.map(async (s) => {
-      try {
-        await sendNotification(
-          { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-          JSON.stringify(payload),
-          { TTL: 60 * 60 * 24 }
-        );
-        sent++;
-      } catch (e) {
-        const code = (e as { statusCode?: number }).statusCode;
-        if (code === 404 || code === 410) await db.from("push_subscriptions").delete().eq("id", s.id);
-        else console.error("push failed", code);
-      }
-    })
-  );
-  if (sent) await db.from("notifications").insert({ card_id: cardId, kind, channel: "webpush" });
+  const reached = new Set<string>();
+  for (let i = 0; i < subs.length; i += 50) {
+    await Promise.all(
+      subs.slice(i, i + 50).map(async (s) => {
+        try {
+          await sendNotification(
+            { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+            JSON.stringify(payloadFor(s)),
+            { TTL: 60 * 60 * 24 }
+          );
+          reached.add(s.card_id);
+        } catch (e) {
+          const code = (e as { statusCode?: number }).statusCode;
+          if (code === 404 || code === 410) await db.from("push_subscriptions").delete().eq("id", s.id);
+          else console.error("push failed", code);
+        }
+      })
+    );
+  }
+  if (reached.size) {
+    await db.from("notifications").insert([...reached].map((card_id) => ({ card_id, kind, channel: "webpush" })));
+  }
+  return reached.size;
+}
+
+// Sends a push to every device subscribed to this card.
+export async function pushToCard(cardId: string, kind: string, payload: PushPayload) {
+  if (!configure()) return 0;
+  const { data: subs } = await adminClient()
+    .from("push_subscriptions").select("id, card_id, endpoint, p256dh, auth").eq("card_id", cardId);
+  return subs?.length ? sendToSubs(subs, kind, () => payload) : 0;
+}
+
+// All push subscriptions of a business's customers (with each card's token, for the link).
+export async function businessSubscriptions(businessId: string) {
+  const { data } = await adminClient()
+    .from("push_subscriptions")
+    .select("id, card_id, endpoint, p256dh, auth, card:cards!inner(public_token, program:programs!inner(business_id))")
+    .eq("card.program.business_id", businessId);
+  return (data ?? []) as unknown as (Sub & { card: { public_token: string } })[];
+}
+
+// Staff message to every subscribed customer of a business. Returns customers reached.
+export async function broadcastToBusiness(businessId: string, title: string, body: string) {
+  if (!configure()) return 0;
+  const subs = await businessSubscriptions(businessId);
+  return sendToSubs(subs, "broadcast", (s) => ({
+    title, body, url: `/c/${(s as Sub & { card: { public_token: string } }).card.public_token}`,
+  }));
 }
 
 // Builds and sends the message after a staff action on a card.
