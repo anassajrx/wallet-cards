@@ -89,8 +89,20 @@ Staff scanning always keeps working in every mode.
 - ✅ `/staff/counter`: live QR, new code every 25 s and right after each use; points programs set the amount.
 - ✅ Customer: card page shows "Scanner le QR du comptoir" (in-app scanner) when mode ≠ staff_scan; scanning with the phone camera opens `/s/<code>` → one tap "Ajouter mon tampon" (uses the card cookie set at join; otherwise explains how to open the card). Push sent after each self-stamp.
 
-### Phase 4 — Google Wallet ⬜
-- Loyalty class per program, loyalty object per card, "Add to Google Wallet" save link, update object on stamp.
+### Phase 4 — Google Wallet ✅ code (⏸ owner creates issuer + service account, then test on Android)
+- ✅ `lib/googleWallet.ts` (no extra packages; RS256 JWTs signed with node:crypto)
+  - Class id `<issuer>.prog_<program uuid without dashes>`, object id `<issuer>.card_<card uuid without dashes>`
+  - Save link: `/c/[token]/google-wallet` stores `cards.google_object_id` and redirects to `https://pay.google.com/gp/v/save/<jwt>`; the JWT contains the class + object (Google creates them on save)
+  - Stamp/points/redeem → PATCH balance on the object; reward ready, staff broadcasts and reminders → `addMessage` (phone notification; Google limits these per day)
+- ✅ Card page shows "Ajouter à Google Wallet" (hidden on iPhone) once env vars are set; `/staff/setup/vapid` shows config status
+- Owner setup (browser only):
+  1. https://pay.google.com/business/console → Google Wallet API → create the issuer account → copy the **Issuer ID**.
+  2. https://console.cloud.google.com → new project → APIs & Services → enable **Google Wallet API**.
+  3. IAM & Admin → Service Accounts → Create (no roles needed) → Keys → Add key → JSON (a file downloads; open it in a browser tab and copy everything).
+  4. Back in the Wallet Console → Users → invite the service account email (`…@….iam.gserviceaccount.com`) as **Developer**.
+  5. Vercel env vars: `GOOGLE_WALLET_ISSUER_ID`, `GOOGLE_WALLET_SERVICE_ACCOUNT_JSON` (paste the whole JSON) → Redeploy.
+  6. Test with the owner's own Google account on Android (demo mode only allows the issuer's users/test accounts). Later: "Request publishing access" in the Wallet Console so every customer can save cards.
+- Later: use Google's official "Add to Google Wallet" badge image (brand guidelines) before going public.
 
 ### Phase 5 — Inactive-customer reminders ✅ (code done; ⏸ owner adds `CRON_SECRET`)
 - ✅ `vercel.json` cron: daily 10:00 UTC → `GET /api/cron/reminders` (requires `Authorization: Bearer $CRON_SECRET`, which Vercel sends itself once the env var exists)
@@ -127,6 +139,7 @@ npm run dev                  # http://localhost:3000
 ```
 
 ## Batch log
+- **Batch 7 (2026-12-19)** — Phase 4 Google Wallet code (save link, live balance, messages for rewards/broadcasts/reminders).
 - **Batch 6 (2026-12-19)** — Three stamping modes + owner settings + counter screen (Phase 3c).
 - **Batch 5 (2026-12-19)** — Phase 5 reminders (daily cron).
 - **Batch 4 (2026-12-19)** — Owner got a push on iPhone. Added `/staff/broadcast` (custom message to all subscribed customers). Waiting on owner's choice for customer-side stamping.
@@ -135,7 +148,8 @@ npm run dev                  # http://localhost:3000
 - **Batch 1 (2026-12-19)** — Phase 1 done: schema (multi-business, stamps/points), join, customer card, staff login, add stamp/points, redeem, join QR poster. Build passes (`next build`). Not yet tested against a real Supabase project (waiting on owner's Supabase + Vercel setup).
 
 ## Next batch (start here)
-0. Owner runs `supabase/migrations/0002_stamp_modes.sql` in Supabase SQL Editor (until then the new pages error and stamping modes don't exist). Then test each mode at `/staff/settings`.
+0. ✅ Owner ran migration 0002 and added `CRON_SECRET` (2026-12-19). Test each stamping mode at `/staff/settings`.
+0b. Owner does the Google Wallet setup (Phase 4 steps) and tests on Android.
 1. Owner sets `NEXT_PUBLIC_APP_URL=https://wallet-ma.vercel.app` on Vercel and redeploys (QR codes use it; `lib/env.ts` falls back to Vercel's production domain if it's empty).
 2. Owner generates keys at `/staff/setup/vapid`, adds them in Vercel, redeploys, and tests push on an iPhone (card added to Home Screen → Activer → staff adds a stamp).
 3. Owner adds `CRON_SECRET` (generated at `/staff/setup/vapid`) and redeploys; check the cron appears in Vercel > Settings > Cron Jobs.

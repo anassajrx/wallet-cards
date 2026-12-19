@@ -8,6 +8,8 @@ import { AutoRefresh } from "./AutoRefresh";
 import { InstallHint } from "./InstallHint";
 import { PushButton } from "./PushButton";
 import { CounterScan } from "./CounterScan";
+import { GoogleWalletButton } from "./GoogleWalletButton";
+import { googleWalletConfigured } from "@/lib/googleWallet";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +44,7 @@ export default async function CardPage({ params }: Props) {
         <div dangerouslySetInnerHTML={{ __html: qrSvg }} />
         <p className="muted">{card.program.business.stamp_mode === "staff_scan" ? "Montrez ce code en caisse pour recevoir vos" : "Ou montrez ce code en caisse pour recevoir vos"} {card.program.kind === "stamps" ? "tampons" : "points"}.</p>
       </div>
+      {googleWalletConfigured() && <GoogleWalletButton token={token} saved={Boolean(card.google_object_id)} />}
       <PushButton token={token} />
       <InstallHint />
     </main>

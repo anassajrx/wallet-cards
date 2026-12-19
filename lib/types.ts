@@ -33,6 +33,7 @@ export type Card = {
   rewards_earned: number;
   rewards_redeemed: number;
   last_activity_at: string;
+  google_object_id?: string | null;
 };
 
 export type CardView = Card & {

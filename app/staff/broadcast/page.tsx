@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireStaff } from "@/lib/staff";
-import { businessSubscriptions, pushConfigured } from "@/lib/push";
+import { businessAudience, pushConfigured } from "@/lib/push";
+import { googleWalletConfigured } from "@/lib/googleWallet";
 import { BroadcastForm } from "./BroadcastForm";
 
 export const dynamic = "force-dynamic";
@@ -8,12 +9,9 @@ export const dynamic = "force-dynamic";
 export default async function BroadcastPage() {
   const { memberships } = await requireStaff("/staff/broadcast");
   const businesses = memberships.map((m) => m.business as unknown as { id: string; name: string });
-  const configured = pushConfigured();
+  const configured = pushConfigured() || googleWalletConfigured();
   const rows = configured
-    ? await Promise.all(businesses.map(async (b) => {
-        const subs = await businessSubscriptions(b.id);
-        return { ...b, customers: new Set(subs.map((s) => s.card_id)).size };
-      }))
+    ? await Promise.all(businesses.map(async (b) => ({ ...b, customers: await businessAudience(b.id) })))
     : [];
 
   return (

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireStaff } from "@/lib/staff";
 import { VapidGenerator } from "./VapidGenerator";
+import { googleWalletConfigured } from "@/lib/googleWallet";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,13 @@ export default async function VapidSetup() {
         <li>Redéployez le site (Deployments &gt; ⋯ &gt; Redeploy).</li>
       </ol>
       <VapidGenerator />
+      <div className="panel">
+        <strong>Google Wallet (Android)</strong>
+        {googleWalletConfigured()
+          ? <p className="ok">Configuré ✓ Le bouton « Ajouter à Google Wallet » apparaît sur les cartes.</p>
+          : <p className="muted">Pas encore configuré : ajoutez GOOGLE_WALLET_ISSUER_ID et GOOGLE_WALLET_SERVICE_ACCOUNT_JSON dans Vercel (voir ROADMAP.md).</p>}
+        <p className="muted">Cron des rappels : {process.env.CRON_SECRET ? "configuré ✓" : "pas encore configuré"}</p>
+      </div>
       <Link className="btn secondary" href="/staff">Retour</Link>
     </main>
   );

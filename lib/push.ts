@@ -1,6 +1,7 @@
 import "server-only";
 import { sendNotification, setVapidDetails } from "web-push";
 import { adminClient } from "@/lib/supabase/admin";
+import { syncGoogleCard } from "@/lib/googleWallet";
 
 export type PushPayload = { title: string; body: string; url: string };
 
@@ -67,18 +68,38 @@ export async function businessSubscriptions(businessId: string) {
   return (data ?? []) as unknown as (Sub & { card: { public_token: string } })[];
 }
 
-// Staff message to every subscribed customer of a business. Returns customers reached.
-export async function broadcastToBusiness(businessId: string, title: string, body: string) {
-  if (!configure()) return 0;
-  const subs = await businessSubscriptions(businessId);
-  return sendToSubs(subs, "broadcast", (s) => ({
-    title, body, url: `/c/${(s as Sub & { card: { public_token: string } }).card.public_token}`,
-  }));
+// Cards of a business that saved a Google Wallet card.
+export async function businessWalletCards(businessId: string) {
+  const { data } = await adminClient()
+    .from("cards").select("id, public_token, program:programs!inner(business_id)")
+    .eq("program.business_id", businessId).not("google_object_id", "is", null);
+  return (data ?? []) as unknown as { id: string; public_token: string }[];
 }
 
-// Builds and sends the message after a staff action on a card.
+// How many customers a broadcast reaches (Web Push subscribers + Google Wallet cards).
+export async function businessAudience(businessId: string) {
+  const ids = new Set<string>();
+  if (configure()) (await businessSubscriptions(businessId)).forEach((s) => ids.add(s.card_id));
+  (await businessWalletCards(businessId)).forEach((c) => ids.add(c.id));
+  return ids.size;
+}
+
+// Staff message to every reachable customer of a business. Returns customers reached.
+export async function broadcastToBusiness(businessId: string, title: string, body: string) {
+  let pushed = 0;
+  if (configure()) {
+    const subs = await businessSubscriptions(businessId);
+    pushed = await sendToSubs(subs, "broadcast", (s) => ({
+      title, body, url: `/c/${(s as Sub & { card: { public_token: string } }).card.public_token}`,
+    }));
+  }
+  const wallet = await businessWalletCards(businessId);
+  await Promise.all(wallet.map((c) => syncGoogleCard(c.public_token, { header: title, body })));
+  return Math.max(pushed, 0) + wallet.length;
+}
+
+// Builds and sends the message after a stamp/redeem on a card: Web Push + Google Wallet update.
 export async function notifyCardChange(token: string, action: "add" | "redeem", amount = 1) {
-  if (!configure()) return;
   const { data: card } = await adminClient()
     .from("cards")
     .select("id, balance, program:programs(kind, goal, reward_text, business:businesses(name))")
@@ -88,16 +109,19 @@ export async function notifyCardChange(token: string, action: "add" | "redeem", 
   const p = card.program as unknown as { kind: string; goal: number; reward_text: string; business: { name: string } };
   const unit = p.kind === "stamps" ? "tampon" : "point";
   const url = `/c/${token}`;
+  let msg: PushPayload;
+  let walletMessage = false;
   if (action === "redeem") {
-    return pushToCard(card.id, "redeem", { title: p.business.name, body: `Merci ! Votre récompense « ${p.reward_text} » a été utilisée.`, url });
+    msg = { title: p.business.name, body: `Merci ! Votre récompense « ${p.reward_text} » a été utilisée.`, url };
+  } else if (card.balance >= p.goal && card.balance - amount < p.goal) {
+    msg = { title: `🎁 ${p.business.name}`, body: `Votre récompense est prête : ${p.reward_text} !`, url };
+    walletMessage = true; // Google limits wallet notifications, so only for rewards
+  } else {
+    const left = p.goal - (card.balance % p.goal);
+    msg = { title: p.business.name, body: `+${amount} ${unit}${amount > 1 ? "s" : ""} ! Plus que ${left} avant : ${p.reward_text}.`, url };
   }
-  if (card.balance >= p.goal && card.balance - amount < p.goal) {
-    return pushToCard(card.id, "reward", { title: `🎁 ${p.business.name}`, body: `Votre récompense est prête : ${p.reward_text} !`, url });
-  }
-  const left = p.goal - (card.balance % p.goal);
-  return pushToCard(card.id, "stamp", {
-    title: p.business.name,
-    body: `+${amount} ${unit}${amount > 1 ? "s" : ""} ! Plus que ${left} avant : ${p.reward_text}.`,
-    url,
-  });
+  await Promise.all([
+    configure() ? pushToCard(card.id, action === "redeem" ? "redeem" : walletMessage ? "reward" : "stamp", msg) : Promise.resolve(0),
+    syncGoogleCard(token, walletMessage ? { header: msg.title, body: msg.body } : undefined),
+  ]);
 }

@@ -1,6 +1,7 @@
 import "server-only";
 import { adminClient } from "@/lib/supabase/admin";
-import { pushToCard } from "@/lib/push";
+import { pushConfigured, pushToCard } from "@/lib/push";
+import { syncGoogleCard } from "@/lib/googleWallet";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -15,10 +16,10 @@ export async function sendInactiveReminders(maxCards = 500) {
   for (const p of programs ?? []) {
     if (!p.reminder_days || p.reminder_days < 1) continue;
     const cutoff = new Date(Date.now() - p.reminder_days * DAY).toISOString();
-    // Only cards with at least one push subscription.
+    // Cards reachable by Web Push or Google Wallet.
     const { data: cards } = await db
       .from("cards")
-      .select("id, public_token, balance, last_activity_at, push_subscriptions!inner(id)")
+      .select("id, public_token, balance, last_activity_at, google_object_id, push_subscriptions(id)")
       .eq("program_id", p.id)
       .lt("last_activity_at", cutoff)
       .limit(maxCards);
@@ -41,7 +42,15 @@ export async function sendInactiveReminders(maxCards = 500) {
       const body = c.balance >= p.goal
         ? `Votre récompense vous attend : ${p.reward_text} 🎁`
         : `Ça fait longtemps ! Plus que ${left} ${unit}${left > 1 ? "s" : ""} avant : ${p.reward_text}.`;
-      sent += (await pushToCard(c.id, "reminder", { title: biz, body, url: `/c/${c.public_token}` })) ? 1 : 0;
+      const hasPush = (c.push_subscriptions as unknown as unknown[]).length > 0;
+      if (!hasPush && !c.google_object_id) continue;
+      const pushed = hasPush && pushConfigured()
+        ? await pushToCard(c.id, "reminder", { title: biz, body, url: `/c/${c.public_token}` }) : 0;
+      if (c.google_object_id) {
+        await syncGoogleCard(c.public_token, { header: biz, body });
+        if (!pushed) await db.from("notifications").insert({ card_id: c.id, kind: "reminder", channel: "google_wallet" });
+      }
+      sent++;
     }
   }
   return { checked, sent };
