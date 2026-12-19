@@ -56,7 +56,7 @@ export default async function StaffHome({ searchParams }: { searchParams: Promis
           const card = e.card as unknown as { public_token: string; customer: { first_name: string } } | null;
           return (
             <Link className="row" key={i} href={card ? `/staff/card/${card.public_token}` : "/staff"} style={{ color: "inherit", textDecoration: "none" }}>
-              <span>{card?.customer.first_name ?? "?"} · {e.kind === "add" ? `+${e.amount}` : "🎁 récompense"}</span>
+              <span>{card?.customer.first_name ?? "?"} · {e.kind === "redeem" ? "🎁 récompense" : `+${e.amount}${e.kind === "self" ? " (QR)" : ""}`}</span>
               <span className="muted">{new Date(e.created_at).toLocaleString("fr-MA", { timeZone: "Africa/Casablanca", dateStyle: "short", timeStyle: "short" })}</span>
             </Link>
           );
@@ -73,6 +73,8 @@ export default async function StaffHome({ searchParams }: { searchParams: Promis
       ))}
 
       <Link className="btn" href="/staff/broadcast">🔔 Envoyer une notification</Link>
+      <Link className="btn secondary" href="/staff/counter">Écran comptoir (QR en direct)</Link>
+      <Link className="btn secondary" href="/staff/settings">⚙️ Réglages</Link>
       <Link className="btn secondary" href="/staff/setup/vapid">Configurer les notifications</Link>
       <form action={logout}><button className="secondary" type="submit">Se déconnecter</button></form>
     </main>

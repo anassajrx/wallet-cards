@@ -7,6 +7,7 @@ import { getCardByToken } from "./data";
 import { AutoRefresh } from "./AutoRefresh";
 import { InstallHint } from "./InstallHint";
 import { PushButton } from "./PushButton";
+import { CounterScan } from "./CounterScan";
 
 export const dynamic = "force-dynamic";
 
@@ -36,9 +37,10 @@ export default async function CardPage({ params }: Props) {
     <main>
       <AutoRefresh />
       <LoyaltyCard card={card} />
+      {card.program.business.stamp_mode !== "staff_scan" && <CounterScan token={token} />}
       <div className="qr">
         <div dangerouslySetInnerHTML={{ __html: qrSvg }} />
-        <p className="muted">Montrez ce code en caisse pour recevoir vos {card.program.kind === "stamps" ? "tampons" : "points"}.</p>
+        <p className="muted">{card.program.business.stamp_mode === "staff_scan" ? "Montrez ce code en caisse pour recevoir vos" : "Ou montrez ce code en caisse pour recevoir vos"} {card.program.kind === "stamps" ? "tampons" : "points"}.</p>
       </div>
       <PushButton token={token} />
       <InstallHint />

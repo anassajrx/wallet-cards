@@ -10,6 +10,7 @@ export type Program = {
   text_color: string;
   stamp_icon: string;
   active: boolean;
+  sticker_code: string | null;
 };
 
 export type Business = {
@@ -19,6 +20,8 @@ export type Business = {
   category: string;
   logo_url: string | null;
   brand_color: string;
+  stamp_mode: "staff_scan" | "live_qr" | "sticker";
+  sticker_cooldown_hours: number;
 };
 
 export type Card = {

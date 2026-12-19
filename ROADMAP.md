@@ -79,11 +79,15 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · ⏸ blocked on owner
 ### Phase 3b — Staff messages ✅ (code done, needs owner test)
 - ✅ `/staff/broadcast`: staff write a title + message → confirm step shows the exact number of subscribed customers → send to all of their business's subscribed customers. Membership checked server-side; each card reached is logged in `notifications` (kind `broadcast`). Limits: title 60, message 200 chars.
 
-### Phase 3c — Three stamping modes, owner switches anytime 🟡 (owner decision 2026-12-19)
+### Phase 3c — Three stamping modes, owner switches anytime ✅ (code done; ⏸ run migration 0002) (owner decision 2026-12-19)
 1. **staff_scan** (default): staff scan the customer's card QR (current flow).
 2. **live_qr**: a staff phone/tablet shows a QR that changes every ~30 s and works once; the customer scans it.
 3. **sticker**: one printed QR per program; the customer scans it; one stamp per customer per N hours (owner sets N).
 Staff scanning always keeps working in every mode.
+- ✅ DB `supabase/migrations/0002_stamp_modes.sql` (⏸ owner must run it in Supabase SQL Editor): `businesses.stamp_mode`, `sticker_cooldown_hours`, `programs.sticker_code`, table `stamp_codes`, functions `create_stamp_code` (staff) and `self_stamp` (server only). Tested in PGlite (mode off, sticker + cooldown, live code once, expiry).
+- ✅ `/staff/settings` (owner only): pick the mode, cooldown hours, show/print the sticker QR, regenerate it.
+- ✅ `/staff/counter`: live QR, new code every 25 s and right after each use; points programs set the amount.
+- ✅ Customer: card page shows "Scanner le QR du comptoir" (in-app scanner) when mode ≠ staff_scan; scanning with the phone camera opens `/s/<code>` → one tap "Ajouter mon tampon" (uses the card cookie set at join; otherwise explains how to open the card). Push sent after each self-stamp.
 
 ### Phase 4 — Google Wallet ⬜
 - Loyalty class per program, loyalty object per card, "Add to Google Wallet" save link, update object on stamp.
@@ -123,13 +127,15 @@ npm run dev                  # http://localhost:3000
 ```
 
 ## Batch log
-- **Batch 5 (2026-12-19)** — Phase 5 reminders (daily cron). Owner then asked for all three stamping modes (Phase 3c).
+- **Batch 6 (2026-12-19)** — Three stamping modes + owner settings + counter screen (Phase 3c).
+- **Batch 5 (2026-12-19)** — Phase 5 reminders (daily cron).
 - **Batch 4 (2026-12-19)** — Owner got a push on iPhone. Added `/staff/broadcast` (custom message to all subscribed customers). Waiting on owner's choice for customer-side stamping.
 - **Batch 3 (2026-12-19)** — Owner reported the site works. Phase 3 Web Push code (waiting on VAPID env vars).
 - **Batch 2 (2026-12-19)** — Owner deployed (Supabase project + Vercel, new `sb_publishable_`/`sb_secret_` keys — supported by supabase-js ≥2.5x, used as ANON / SERVICE_ROLE env vars). Phase 2 scanner + recent activity. Agents in the cloud container cannot open `*.vercel.app` (network block), so live tests are done by the owner on phones.
 - **Batch 1 (2026-12-19)** — Phase 1 done: schema (multi-business, stamps/points), join, customer card, staff login, add stamp/points, redeem, join QR poster. Build passes (`next build`). Not yet tested against a real Supabase project (waiting on owner's Supabase + Vercel setup).
 
 ## Next batch (start here)
+0. Owner runs `supabase/migrations/0002_stamp_modes.sql` in Supabase SQL Editor (until then the new pages error and stamping modes don't exist). Then test each mode at `/staff/settings`.
 1. Owner sets `NEXT_PUBLIC_APP_URL=https://wallet-ma.vercel.app` on Vercel and redeploys (QR codes use it; `lib/env.ts` falls back to Vercel's production domain if it's empty).
 2. Owner generates keys at `/staff/setup/vapid`, adds them in Vercel, redeploys, and tests push on an iPhone (card added to Home Screen → Activer → staff adds a stamp).
 3. Owner adds `CRON_SECRET` (generated at `/staff/setup/vapid`) and redeploys; check the cron appears in Vercel > Settings > Cron Jobs.

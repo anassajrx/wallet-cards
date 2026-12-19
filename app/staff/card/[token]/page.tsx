@@ -28,7 +28,7 @@ export default async function StaffCardPage({ params }: { params: Promise<{ toke
         {(events ?? []).length === 0 && <p className="muted">Aucune activité.</p>}
         {(events ?? []).map((e, i) => (
           <div className="row" key={i}>
-            <span>{e.kind === "add" ? `+${e.amount}` : "Récompense offerte"}</span>
+            <span>{e.kind === "redeem" ? "Récompense offerte" : `+${e.amount}${e.kind === "self" ? " (QR comptoir)" : ""}`}</span>
             <span className="muted">{new Date(e.created_at).toLocaleString("fr-MA", { timeZone: "Africa/Casablanca" })}</span>
           </div>
         ))}
