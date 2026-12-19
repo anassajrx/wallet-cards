@@ -63,8 +63,12 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · ⏸ blocked on owner
 - ✅ In-app camera QR scanner `/staff/scan` (getUserMedia + `jsqr`, works on iPhone Safari; decode tested offline)
 - ✅ "Scanner la carte suivante" button after adding stamps; recent activity (last 10) on `/staff`
 
-### Phase 3 — Web Push for the iPhone/web card ⬜
-- Service worker, VAPID keys, subscribe button on `/c/[token]`, send push on stamp/reward.
+### Phase 3 — Web Push for the iPhone/web card 🟡 (code done; ⏸ owner adds VAPID env vars, then phone test)
+- ✅ Service worker `public/sw.js` (shows push, tap opens the card)
+- ✅ `PushButton` on `/c/[token]`: "Activer les notifications"; hidden on iPhone until the card runs from the Home Screen (iOS rule)
+- ✅ `POST /api/push/subscribe` stores the subscription (service role, by card token)
+- ✅ `lib/push.ts`: after +stamp/points → "+1 tampon ! Plus que N…", goal reached → "🎁 Votre récompense est prête", redeem → "Merci !". Sent with `after()` so staff don't wait; dead subscriptions (404/410) are deleted; sends logged in `notifications`
+- Push is silently off until `NEXT_PUBLIC_VAPID_PUBLIC_KEY` + `VAPID_PRIVATE_KEY` + `VAPID_SUBJECT` are set on Vercel (then redeploy).
 
 ### Phase 4 — Google Wallet ⬜
 - Loyalty class per program, loyalty object per card, "Add to Google Wallet" save link, update object on stamp.
@@ -101,12 +105,15 @@ npm run dev                  # http://localhost:3000
 ```
 
 ## Batch log
+- **Batch 3 (2026-12-19)** — Owner reported the site works. Phase 3 Web Push code (waiting on VAPID env vars).
 - **Batch 2 (2026-12-19)** — Owner deployed (Supabase project + Vercel, new `sb_publishable_`/`sb_secret_` keys — supported by supabase-js ≥2.5x, used as ANON / SERVICE_ROLE env vars). Phase 2 scanner + recent activity. Agents in the cloud container cannot open `*.vercel.app` (network block), so live tests are done by the owner on phones.
 - **Batch 1 (2026-12-19)** — Phase 1 done: schema (multi-business, stamps/points), join, customer card, staff login, add stamp/points, redeem, join QR poster. Build passes (`next build`). Not yet tested against a real Supabase project (waiting on owner's Supabase + Vercel setup).
 
 ## Next batch (start here)
-1. Owner phone test results → fix anything found. Check `NEXT_PUBLIC_APP_URL` equals the real Vercel production URL (QR codes use it).
-2. Phase 3: Web Push (service worker `public/sw.js`, VAPID env vars, subscribe button on `/c/[token]` shown only when installed on iPhone, `web-push` send on add/redeem, `push_subscriptions` table already exists).
+1. Confirm `NEXT_PUBLIC_APP_URL` equals the real Vercel production URL (QR codes use it) — owner said the site works but hasn't given the URL yet.
+2. Owner adds VAPID keys and tests push on an iPhone (card added to Home Screen → Activer → staff adds a stamp).
+3. Phase 5 (reminders) is next and reuses `pushToCard`: Vercel Cron daily → `/api/cron/reminders` (protected by `CRON_SECRET`), cards with `last_activity_at` older than `programs.reminder_days`, at most one reminder per period (check `notifications`).
+4. Phase 4 (Google Wallet) needs the owner's Google Wallet issuer account + service account first.
 
 ## Known gaps / ideas
 - No rate limit on `/join` (anyone can create cards); add a simple limit (e.g. Vercel firewall rule or Supabase function) before going public.

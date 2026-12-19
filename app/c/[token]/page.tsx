@@ -6,6 +6,7 @@ import { appUrl } from "@/lib/env";
 import { getCardByToken } from "./data";
 import { AutoRefresh } from "./AutoRefresh";
 import { InstallHint } from "./InstallHint";
+import { PushButton } from "./PushButton";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +40,7 @@ export default async function CardPage({ params }: Props) {
         <div dangerouslySetInnerHTML={{ __html: qrSvg }} />
         <p className="muted">Montrez ce code en caisse pour recevoir vos {card.program.kind === "stamps" ? "tampons" : "points"}.</p>
       </div>
+      <PushButton token={token} />
       <InstallHint />
     </main>
   );
