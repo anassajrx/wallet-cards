@@ -11,6 +11,10 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · ⏸ blocked on owner
 
 ---
 
+## Live
+- Production: **https://wallet-cards-three.vercel.app** (staff: `/staff`, demo join: `/join/cafe-demo`). `NEXT_PUBLIC_APP_URL` must be exactly this.
+- Supabase project ref: `spxhphyiljrcimdttuow` (uses the new `sb_publishable_` / `sb_secret_` keys).
+
 ## Decisions (keep these unless the owner changes them)
 
 | Topic | Decision | Why |
@@ -110,7 +114,7 @@ npm run dev                  # http://localhost:3000
 - **Batch 1 (2026-12-19)** — Phase 1 done: schema (multi-business, stamps/points), join, customer card, staff login, add stamp/points, redeem, join QR poster. Build passes (`next build`). Not yet tested against a real Supabase project (waiting on owner's Supabase + Vercel setup).
 
 ## Next batch (start here)
-1. Confirm `NEXT_PUBLIC_APP_URL` equals the real Vercel production URL (QR codes use it) — owner said the site works but hasn't given the URL yet.
+1. Owner sets `NEXT_PUBLIC_APP_URL=https://wallet-cards-three.vercel.app` on Vercel and redeploys (QR codes use it; `lib/env.ts` falls back to Vercel's production domain if it's empty).
 2. Owner adds VAPID keys and tests push on an iPhone (card added to Home Screen → Activer → staff adds a stamp).
 3. Phase 5 (reminders) is next and reuses `pushToCard`: Vercel Cron daily → `/api/cron/reminders` (protected by `CRON_SECRET`), cards with `last_activity_at` older than `programs.reminder_days`, at most one reminder per period (check `notifications`).
 4. Phase 4 (Google Wallet) needs the owner's Google Wallet issuer account + service account first.
