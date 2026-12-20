@@ -110,8 +110,14 @@ Staff scanning always keeps working in every mode.
 - ✅ `CRON_SECRET` generator on `/staff/setup/vapid` (browser-only)
 - Later: Google Wallet message for Android cards once Phase 4 exists; per-business reminder text/days editor.
 
+### Phase 6 — Self-serve businesses ✅ code (⏸ owner sets Supabase auth URLs, then test)
+- ✅ `/staff/settings/program/[id]` card editor (owner): business name, type, logo link, card name, stamps or points, goal, reward, colors, stamp emoji, reminder days, live preview
+- ✅ `/signup` (email + password, Supabase email confirmation) → `/auth/callback` (PKCE code exchange) → `/staff/onboarding` creates the business + a starter card from `lib/categories.ts` + owner row. One business per account for now.
+- Owner setup (browser): Supabase → Authentication → URL Configuration: Site URL `https://wallet-ma.vercel.app`, Redirect URLs add `https://wallet-ma.vercel.app/auth/callback`. Supabase's built-in email sender only sends a few emails per hour: for real launches add custom SMTP (Authentication → Emails), or turn off "Confirm email" while testing.
+- Not yet: Google Wallet class isn't re-synced when the owner edits the card (only objects are patched); inviting extra staff accounts; stats.
+
 ### Later
-- Multi-business owner dashboard + signup, program editor, stats.
+- Owner dashboard stats, staff invitations, several cards per business.
 - Apple Wallet `.pkpass` (needs paid Apple Developer account + pass certificate).
 
 ---
@@ -139,6 +145,7 @@ npm run dev                  # http://localhost:3000
 ```
 
 ## Batch log
+- **Batch 8 (2026-12-20)** — Card editor + self-serve sign-up/onboarding (Phase 6).
 - **Batch 7 (2026-12-19)** — Phase 4 Google Wallet code (save link, live balance, messages for rewards/broadcasts/reminders).
 - **Batch 6 (2026-12-19)** — Three stamping modes + owner settings + counter screen (Phase 3c).
 - **Batch 5 (2026-12-19)** — Phase 5 reminders (daily cron).
@@ -149,13 +156,12 @@ npm run dev                  # http://localhost:3000
 
 ## Next batch (start here)
 0. ✅ Owner ran migration 0002 and added `CRON_SECRET` (2026-12-19). Test each stamping mode at `/staff/settings`.
-0b. Owner does the Google Wallet setup (Phase 4 steps) and tests on Android.
-1. Owner sets `NEXT_PUBLIC_APP_URL=https://wallet-ma.vercel.app` on Vercel and redeploys (QR codes use it; `lib/env.ts` falls back to Vercel's production domain if it's empty).
-2. Owner generates keys at `/staff/setup/vapid`, adds them in Vercel, redeploys, and tests push on an iPhone (card added to Home Screen → Activer → staff adds a stamp).
-3. Owner adds `CRON_SECRET` (generated at `/staff/setup/vapid`) and redeploys; check the cron appears in Vercel > Settings > Cron Jobs.
-4. Phase 4 (Google Wallet) needs the owner's Google Wallet issuer account + service account first — all via Google Pay & Wallet Console and Google Cloud Console in the browser; the service account JSON key is pasted into a Vercel env var.
+0b. ⏸ Owner does the Google Wallet setup (Phase 4 steps) and tests on Android (asked 2026-12-20).
+1. ⏸ Owner sets the Supabase auth URLs (Phase 6) and tests sign-up → onboarding → card editor.
+2. Then: staff invitations (owner adds an employee by email), owner stats page (cards, stamps this week, rewards given), rate limit on `/join` and `/signup`, sync Google Wallet class on card edit.
 
 ## Known gaps / ideas
 - No rate limit on `/join` (anyone can create cards); add a simple limit (e.g. Vercel firewall rule or Supabase function) before going public.
-- Staff accounts are created by hand in Supabase; an owner dashboard to invite staff comes with the multi-business dashboard.
+- Extra staff accounts are still added by hand in Supabase (owners now sign up themselves).
+- Anyone can sign up and create a business (no approval step yet).
 - One card per device per program via cookie; no phone-number dedupe yet.

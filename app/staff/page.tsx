@@ -35,7 +35,10 @@ export default async function StaffHome({ searchParams }: { searchParams: Promis
       <p className="muted">Connecté : {user.email}</p>
 
       {memberships.length === 0 && (
-        <div className="panel error">Ce compte n&apos;est lié à aucun commerce. Voir ROADMAP.md (seed staff).</div>
+        <div className="panel">
+          <p>Ce compte n&apos;est lié à aucun commerce.</p>
+          <Link className="btn" href="/staff/onboarding">Créer mon commerce</Link>
+        </div>
       )}
 
       <div className="panel">
