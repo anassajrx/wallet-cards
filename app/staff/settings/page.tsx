@@ -23,6 +23,9 @@ export default async function SettingsPage() {
       {await Promise.all((businesses ?? []).map(async (b) => (
         <div key={b.id}>
           {(businesses ?? []).length > 1 && <h2 style={{ fontSize: 18 }}>{b.name}</h2>}
+          {(b.programs ?? []).map((p) => (
+            <Link key={p.id} className="btn" href={`/staff/settings/program/${p.id}`}>🎨 Modifier la carte « {p.name} »</Link>
+          ))}
           <ModeForm businessId={b.id} mode={b.stamp_mode} cooldown={b.sticker_cooldown_hours} />
           {b.stamp_mode === "live_qr" && <Link className="btn" href="/staff/counter">Ouvrir l&apos;écran comptoir</Link>}
           {b.stamp_mode === "sticker" && await Promise.all((b.programs ?? []).map(async (p) => {
