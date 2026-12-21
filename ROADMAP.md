@@ -17,6 +17,8 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · ⏸ blocked on owner
 
 ## Decisions (keep these unless the owner changes them)
 
+**Git: work and push directly on `main`, no other branches** (owner, 2026-12-21). Every push updates the live site, so build first.
+
 | Topic | Decision | Why |
 |---|---|---|
 | Hosting | **Vercel** (Next.js App Router, TypeScript) | Owner's preference; free tier fits one café. |
