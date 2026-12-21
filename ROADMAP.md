@@ -126,6 +126,12 @@ Staff scanning always keeps working in every mode.
 - ✅ `cards.lang` (migration `0003_card_lang.sql`): push messages and reminders in the customer's language. Without it they stay in French.
 - ✅ Staff bottom tabs, `/staff/qr` (all QR codes), two numbers on the home page (cards, visits over 7 days). `/staff/setup/vapid` stays French (technical, used once).
 
+### Phase 8 — Super admin ✅ code (⏸ owner runs migration 0004 and adds their account)
+- ✅ `/staff/admin` (short link `/admin`): all businesses with search and totals; create a business with its owner login; per business: open its space as owner, add/remove logins, set passwords, suspend/reactivate, delete (name typed to confirm).
+- ✅ Role = a row in `platform_admins`, written only from the Supabase SQL Editor (`0004_super_admin.sql`). Every admin page/action calls `requirePlatformAdmin()`; anyone else gets a 404.
+- ✅ "Ouvrir son espace" sets the `admin_business` cookie; `requireStaff()` then returns only that business. A super admin's session can read every business, so **always filter staff queries by business id**, never rely on RLS alone.
+- ✅ `businesses.suspended`: team locked out (`/staff/suspended`), no new cards, self-stamps or reminders.
+
 ### Later
 - Owner dashboard stats, staff invitations, several cards per business.
 - Apple Wallet `.pkpass` (needs paid Apple Developer account + pass certificate).
@@ -155,6 +161,7 @@ npm run dev                  # http://localhost:3000
 ```
 
 ## Batch log
+- **Batch 10 (2026-12-21)** — Super admin (Phase 8). Permission rules tested in PGlite, pages in Chromium with a mock Supabase.
 - **Batch 9 (2026-12-21)** — Google Wallet parked; Home Screen install guide for iPhone and Android; mobile-first redesign; French + Arabic (Phase 7). Tested in Chromium with iPhone/Android profiles against a mock Supabase, not yet on real phones. Agents can now open the live site.
 - **Batch 8 (2026-12-20)** — Card editor + self-serve sign-up/onboarding (Phase 6).
 - **Batch 7 (2026-12-19)** — Phase 4 Google Wallet code (save link, live balance, messages for rewards/broadcasts/reminders).
@@ -166,7 +173,7 @@ npm run dev                  # http://localhost:3000
 - **Batch 1 (2026-12-19)** — Phase 1 done: schema (multi-business, stamps/points), join, customer card, staff login, add stamp/points, redeem, join QR poster. Build passes (`next build`). Not yet tested against a real Supabase project (waiting on owner's Supabase + Vercel setup).
 
 ## Next batch (start here)
-0. ⏸ Owner runs `supabase/migrations/0003_card_lang.sql` and tests the install on a real iPhone and Android, in both languages.
+0. ✅ Migration 0003 run (2026-12-21). ⏸ Owner runs `0004_super_admin.sql` + the insert at its end, and tests the install on a real iPhone and Android, in both languages.
 1. ⏸ Owner sets the Supabase auth URLs (Phase 6) and tests sign-up → onboarding → card editor.
 2. Then: rate limit on `/join` and `/signup`, staff invitations (owner adds an employee by email), fuller owner stats page (rewards given, trend).
 

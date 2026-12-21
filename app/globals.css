@@ -55,6 +55,18 @@ button.lang { min-height: 44px; padding: 8px 16px; font-size: 14px; background: 
 .stats > div + div { border-inline-start: 1px solid var(--sand); padding-inline-start: 24px; }
 .stats b { display: block; font-size: 48px; font-weight: 700; line-height: 1.1; letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
 
+.stats.three { grid-template-columns: repeat(3, 1fr); }
+.stats.three > div + div { padding-inline-start: 12px; }
+.stats.three b { font-size: 36px; }
+summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; font-weight: 600; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; flex: none; font-size: 26px; font-weight: 400; line-height: 1; color: var(--blue); }
+details[open] > summary::after { content: "–"; }
+summary small { display: block; font-weight: 400; }
+summary bdi { overflow-wrap: anywhere; }
+.viewing { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(6px + var(--safe-t)) 16px 6px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 500; }
+.viewing button { width: auto; min-height: 44px; margin: 0; padding: 8px 18px; font-size: 14px; background: transparent; border: 1px solid #fff; }
+
 /* Forms */
 label { display: block; font-size: 14px; font-weight: 500; margin: 18px 0 6px; }
 input, select, textarea { width: 100%; min-height: 54px; padding: 14px 16px; font-size: 16px; border: 1px solid var(--fog); border-radius: var(--r-input); background: var(--paper); }
@@ -153,4 +165,4 @@ html[lang="ar"] .landing em { font-family: inherit; font-style: normal; font-wei
 @keyframes rise { from { transform: translateY(100%); } }
 @keyframes nudge { to { transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
-@media print { .tabs, .topbar, .noprint { display: none !important; } .qr { border: 0; } .qr.large svg:not(.icon) { width: 420px; } main { max-width: none; } }
+@media print { .viewing, .tabs, .topbar, .noprint { display: none !important; } .qr { border: 0; } .qr.large svg:not(.icon) { width: 420px; } main { max-width: none; } }

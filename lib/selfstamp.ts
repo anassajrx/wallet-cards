@@ -20,6 +20,10 @@ const MESSAGES: Record<string, string> = {
 export async function selfStamp(cardToken: string, code: string): Promise<SelfStampResult> {
   const { t } = await getT();
   if (!/^[a-f0-9]{36}$/.test(cardToken) || !/^[a-f0-9]{32}$/.test(code)) return { error: t("QR code invalide.") };
+  const { data: owner } = await adminClient().from("cards").select("program:programs(business:businesses(*))").eq("public_token", cardToken).maybeSingle();
+  if ((owner?.program as unknown as { business: { suspended?: boolean } } | undefined)?.business.suspended) {
+    return { error: t("Ce commerce n'est pas actif pour le moment.") };
+  }
   const { data, error } = await adminClient().rpc("self_stamp", { p_card_token: cardToken, p_code: code });
   if (error) {
     const key = Object.keys(MESSAGES).find((k) => error.message.includes(k));

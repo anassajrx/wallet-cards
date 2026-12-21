@@ -5,7 +5,7 @@ import { InstallGuide } from "@/components/InstallGuide";
 import { TopBar } from "@/components/TopBar";
 import { dateLocale } from "@/lib/i18n";
 import { getT } from "@/lib/lang";
-import { requireStaff } from "@/lib/staff";
+import { isPlatformAdmin, requireStaff } from "@/lib/staff";
 import { logout } from "./login/actions";
 
 export const dynamic = "force-dynamic";
@@ -22,22 +22,25 @@ export default async function StaffHome({ searchParams }: { searchParams: Promis
   const { bad } = await searchParams;
   const { lang, t } = await getT();
   const { supabase, user, memberships } = await requireStaff("/staff");
-  if (memberships.length === 0) redirect("/staff/onboarding");
-  const business = memberships[0].business as unknown as { name: string };
+  const admin = await isPlatformAdmin(user.id);
+  if (memberships.length === 0) redirect(admin ? "/staff/admin" : "/staff/onboarding");
+  const ids = memberships.map((m) => m.business.id);
 
-  // RLS limits all of this to the staff member's own businesses.
+  // Filtered by business: a super admin's session can read every business.
   const week = new Date(Date.now() - 7 * 86_400_000).toISOString();
   const [{ count: cards }, { count: visits }, { data: recent }] = await Promise.all([
-    supabase.from("cards").select("id", { count: "exact", head: true }),
-    supabase.from("stamp_events").select("id", { count: "exact", head: true }).in("kind", ["add", "self"]).gt("created_at", week),
+    supabase.from("cards").select("id, program:programs!inner(business_id)", { count: "exact", head: true }).in("program.business_id", ids),
+    supabase.from("stamp_events").select("id, card:cards!inner(program:programs!inner(business_id))", { count: "exact", head: true })
+      .in("card.program.business_id", ids).in("kind", ["add", "self"]).gt("created_at", week),
     supabase.from("stamp_events")
-      .select("kind, amount, created_at, card:cards(public_token, customer:customers(first_name))")
+      .select("kind, amount, created_at, card:cards!inner(public_token, customer:customers(first_name), program:programs!inner(business_id))")
+      .in("card.program.business_id", ids)
       .order("created_at", { ascending: false }).limit(10),
   ]);
 
   return (
     <main>
-      <TopBar title={business.name} />
+      <TopBar title={memberships[0].business.name} />
       <div className="stats">
         <div><b>{cards ?? 0}</b><span className="muted">{t("cartes clients")}</span></div>
         <div><b>{visits ?? 0}</b><span className="muted">{t("passages sur 7 jours")}</span></div>
@@ -68,6 +71,12 @@ export default async function StaffHome({ searchParams }: { searchParams: Promis
         <button className="secondary" type="submit">{t("Ouvrir la carte")}</button>
         {bad && <div className="error" role="alert">{t("Code invalide.")}</div>}
       </form>
+
+      {admin && (
+        <Link className="item" href="/staff/admin" style={{ marginTop: 24 }}>
+          <span className="tile"><Icon name="settings" /></span><span>{t("Super admin")}<small>{t("Gérer tous les commerces")}</small></span><Icon name="next" size={20} />
+        </Link>
+      )}
 
       <form action={logout}><button className="quiet" type="submit"><span>{t("Se déconnecter")} (<bdi>{user.email}</bdi>)</span></button></form>
     </main>

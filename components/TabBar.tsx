@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "./Icon";
 import { useT } from "./LangProvider";
 
-const HIDDEN = ["/staff/login", "/staff/onboarding"];
+const HIDDEN = ["/staff/login", "/staff/onboarding", "/staff/admin", "/staff/suspended"];
 
 // Bottom navigation of the staff app, thumb-reachable.
 export function TabBar() {

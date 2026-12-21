@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { TabBar } from "@/components/TabBar";
 import { getT } from "@/lib/lang";
+import { viewedBusiness } from "@/lib/staff";
+import { closeBusiness } from "./admin/actions";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { lang, t } = await getT();
@@ -11,6 +13,19 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function StaffLayout({ children }: { children: React.ReactNode }) {
-  return <div className="staff">{children}<TabBar /></div>;
+export default async function StaffLayout({ children }: { children: React.ReactNode }) {
+  const viewed = await viewedBusiness();
+  const { t } = await getT();
+  return (
+    <div className="staff">
+      {viewed && (
+        <form action={closeBusiness} className="viewing">
+          <span>{t("Super admin : {name}", { name: viewed.name })}</span>
+          <button type="submit">{t("Quitter")}</button>
+        </form>
+      )}
+      {children}
+      <TabBar />
+    </div>
+  );
 }

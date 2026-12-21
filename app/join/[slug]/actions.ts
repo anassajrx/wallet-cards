@@ -13,8 +13,8 @@ export async function joinProgram(slug: string, _prev: JoinState, form: FormData
   if (!firstName) return { error: t("Indiquez votre prénom.") };
 
   const db = adminClient();
-  const { data: program } = await db.from("programs").select("id, active").eq("slug", slug).maybeSingle();
-  if (!program || !program.active) return { error: t("Ce programme n'existe pas.") };
+  const { data: program } = await db.from("programs").select("id, active, business:businesses(*)").eq("slug", slug).maybeSingle();
+  if (!program || !program.active || (program.business as unknown as { suspended?: boolean }).suspended) return { error: t("Ce programme n'existe pas.") };
 
   const { data: customer, error: e1 } = await db
     .from("customers").insert({ first_name: firstName, phone }).select("id").single();

@@ -15,7 +15,7 @@ export default async function JoinPage({ params }: { params: Promise<{ slug: str
   const db = adminClient();
   const { data: program } = await db
     .from("programs").select("*, business:businesses(*)").eq("slug", slug).eq("active", true).maybeSingle();
-  if (!program) notFound();
+  if (!program || program.business.suspended) notFound();
 
   // Already joined on this device? Open the existing card.
   const existing = (await cookies()).get(`card_${slug}`)?.value;

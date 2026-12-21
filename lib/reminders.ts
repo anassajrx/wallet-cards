@@ -11,10 +11,11 @@ const DAY = 24 * 60 * 60 * 1000;
 export async function sendInactiveReminders(maxCards = 500) {
   const db = adminClient();
   const { data: programs } = await db
-    .from("programs").select("id, kind, goal, reward_text, reminder_days, business:businesses(name)").eq("active", true);
+    .from("programs").select("id, kind, goal, reward_text, reminder_days, business:businesses(*)").eq("active", true);
   let sent = 0, checked = 0;
 
   for (const p of programs ?? []) {
+    if ((p.business as unknown as { suspended?: boolean }).suspended) continue;
     if (!p.reminder_days || p.reminder_days < 1) continue;
     const cutoff = new Date(Date.now() - p.reminder_days * DAY).toISOString();
     // Cards reachable by Web Push or Google Wallet.
