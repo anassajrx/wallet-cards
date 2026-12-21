@@ -23,11 +23,12 @@ Legend: ✅ done · 🟡 in progress · ⬜ not started · ⏸ blocked on owner
 | Database + staff auth | **Supabase** (Postgres + Auth, email/password for staff) | Owner already uses React + Supabase + Vercel. Cloudflare not needed. |
 | iPhone customers | **Free web card (PWA)** added to Home Screen from Safari, **Web Push** (iOS 16.4+, only after install + tap Allow) | No paid Apple Developer account yet. |
 | Apple Wallet (.pkpass) | **Later**, once a client pays for the Apple Developer account | Data model already has `apple_*` columns on `cards`, so no rework. |
-| Android customers | **Google Wallet loyalty cards** via Google Wallet API (free; needs issuer account + publishing approval) | Real wallet card on Android. |
+| Android customers | **Same as iPhone: web card on the Home Screen** (owner, 2026-12-21). Google Wallet is **parked**: no button in the UI, code kept in `lib/googleWallet.ts` and off without its env vars. | Owner does not want a verified Google Wallet business account for now. |
 | Scope | **General service for any business type** (owner, 2026-12-19). Schema is multi-business from day one; first batches are tested with one demo business. Owner dashboard + business signup come later. | Owner wants one product for restaurants, coiffure, magasins... |
 | Reward rules | Each program is either **stamps** (e.g. 10 visits → reward) or **points** (staff adds N points, goal → reward). Each program has its own card design (colors, icon, reward text). | Fits cafés and salons (stamps) and shops (points). |
 | Customer identity | No customer login. Each card has an unguessable `public_token`; the card URL is `/c/<token>` | Zero friction at the counter. |
-| Language | Screens in **French** (Moroccan café market, like Rewardly) | Easy to translate later. |
+| Language | **French and Arabic (RTL), no English** (owner, 2026-12-21). French text is the key: `t("...")`, Arabic in `lib/ar.ts`. Every new string needs its Arabic line. | Moroccan market. |
+| Design | Parker-inspired: white paper, electric blue `#5196fe`, one ember `#f9754e` action per page, parchment panels, 24px cards, pill buttons, Inter + one italic word on the landing headline (Newsreader stands in for Gambetta), IBM Plex Sans Arabic. Tokens in `app/globals.css`. **Mobile-first, app-like** for customers and staff (bottom tabs). | Owner, 2026-12-21. |
 | Owner works **browser-only** | Never ask the owner to run anything on a computer (no terminal, no npx). Every owner step must be doable in a browser: Vercel/Supabase/Google consoles, or a setup page in this app (e.g. `/staff/setup/vapid`). | Owner's rule (2026-12-19). |
 | Secrets | Only in Vercel env vars / `.env.local`; see `.env.example` | Repo is public. |
 
@@ -89,7 +90,7 @@ Staff scanning always keeps working in every mode.
 - ✅ `/staff/counter`: live QR, new code every 25 s and right after each use; points programs set the amount.
 - ✅ Customer: card page shows "Scanner le QR du comptoir" (in-app scanner) when mode ≠ staff_scan; scanning with the phone camera opens `/s/<code>` → one tap "Ajouter mon tampon" (uses the card cookie set at join; otherwise explains how to open the card). Push sent after each self-stamp.
 
-### Phase 4 — Google Wallet ✅ code (⏸ owner creates issuer + service account, then test on Android)
+### Phase 4 — Google Wallet 🅿️ PARKED by owner 2026-12-21 (code kept, button removed)
 - ✅ `lib/googleWallet.ts` (no extra packages; RS256 JWTs signed with node:crypto)
   - Class id `<issuer>.prog_<program uuid without dashes>`, object id `<issuer>.card_<card uuid without dashes>`
   - Save link: `/c/[token]/google-wallet` stores `cards.google_object_id` and redirects to `https://pay.google.com/gp/v/save/<jwt>`; the JWT contains the class + object (Google creates them on save)
@@ -116,6 +117,13 @@ Staff scanning always keeps working in every mode.
 - Owner setup (browser): Supabase → Authentication → URL Configuration: Site URL `https://wallet-ma.vercel.app`, Redirect URLs add `https://wallet-ma.vercel.app/auth/callback`. Supabase's built-in email sender only sends a few emails per hour: for real launches add custom SMTP (Authentication → Emails), or turn off "Confirm email" while testing.
 - Not yet: Google Wallet class isn't re-synced when the owner edits the card (only objects are patched); inviting extra staff accounts; stats.
 
+### Phase 7 — Home Screen first, redesign, French/Arabic ✅ code (⏸ owner tests on phones, runs migration 0003)
+- ✅ `components/InstallGuide.tsx`: sheet opens by itself on the card page (max 3 times, at most once a day), plus a permanent panel. Android: real one-tap install through `beforeinstallprompt` (kept early by a script in `app/layout.tsx`), manual steps if the browser does not offer it. iPhone: illustrated steps (Safari before/after iOS 26, Chrome iOS); Apple has no automatic install. Instagram/Facebook/TikTok browsers: open in Chrome / copy the link for Safari.
+- ✅ Per-card icon `/c/[token]/icon/[size]` (business color + stamp emoji) and installable manifest; staff area is its own app (`/staff.webmanifest`).
+- ✅ iPhone gives an installed app empty cookies: the manifest start URL carries `?l0=<lang>` and `proxy.ts` restores the language.
+- ✅ `cards.lang` (migration `0003_card_lang.sql`): push messages and reminders in the customer's language. Without it they stay in French.
+- ✅ Staff bottom tabs, `/staff/qr` (all QR codes), two numbers on the home page (cards, visits over 7 days). `/staff/setup/vapid` stays French (technical, used once).
+
 ### Later
 - Owner dashboard stats, staff invitations, several cards per business.
 - Apple Wallet `.pkpass` (needs paid Apple Developer account + pass certificate).
@@ -127,7 +135,7 @@ Staff scanning always keeps working in every mode.
 - `lib/supabase/admin.ts` service-role client (server only) · `lib/supabase/server.ts` staff session client · `lib/staff.ts` `requireStaff()`
 - `components/LoyaltyCard.tsx` card visual (stamps or points)
 - `app/join/[slug]` join · `app/c/[token]` customer card (+ `manifest.webmanifest` route) · `app/staff/*` staff area
-- `app/icon.tsx`, `app/apple-icon.tsx` generated PNG icons
+- `app/icon/[[...size]]` app icon · `lib/i18n.ts`, `lib/lang.ts`, `lib/ar.ts`, `components/LangProvider.tsx` languages
 
 ## Deploy (owner steps, one time)
 1. **Supabase**: create a project (free) → SQL Editor → run `supabase/migrations/0001_init.sql`, then `supabase/seed.sql`.
@@ -145,6 +153,7 @@ npm run dev                  # http://localhost:3000
 ```
 
 ## Batch log
+- **Batch 9 (2026-12-21)** — Google Wallet parked; Home Screen install guide for iPhone and Android; mobile-first redesign; French + Arabic (Phase 7). Tested in Chromium with iPhone/Android profiles against a mock Supabase, not yet on real phones. Agents can now open the live site.
 - **Batch 8 (2026-12-20)** — Card editor + self-serve sign-up/onboarding (Phase 6).
 - **Batch 7 (2026-12-19)** — Phase 4 Google Wallet code (save link, live balance, messages for rewards/broadcasts/reminders).
 - **Batch 6 (2026-12-19)** — Three stamping modes + owner settings + counter screen (Phase 3c).
@@ -155,10 +164,9 @@ npm run dev                  # http://localhost:3000
 - **Batch 1 (2026-12-19)** — Phase 1 done: schema (multi-business, stamps/points), join, customer card, staff login, add stamp/points, redeem, join QR poster. Build passes (`next build`). Not yet tested against a real Supabase project (waiting on owner's Supabase + Vercel setup).
 
 ## Next batch (start here)
-0. ✅ Owner ran migration 0002 and added `CRON_SECRET` (2026-12-19). Test each stamping mode at `/staff/settings`.
-0b. ⏸ Owner does the Google Wallet setup (Phase 4 steps) and tests on Android (asked 2026-12-20).
+0. ⏸ Owner runs `supabase/migrations/0003_card_lang.sql` and tests the install on a real iPhone and Android, in both languages.
 1. ⏸ Owner sets the Supabase auth URLs (Phase 6) and tests sign-up → onboarding → card editor.
-2. Then: staff invitations (owner adds an employee by email), owner stats page (cards, stamps this week, rewards given), rate limit on `/join` and `/signup`, sync Google Wallet class on card edit.
+2. Then: rate limit on `/join` and `/signup`, staff invitations (owner adds an employee by email), fuller owner stats page (rewards given, trend).
 
 ## Known gaps / ideas
 - No rate limit on `/join` (anyone can create cards); add a simple limit (e.g. Vercel firewall rule or Supabase function) before going public.

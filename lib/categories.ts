@@ -1,3 +1,4 @@
+// French labels; show them with t().
 export const CATEGORY_LABELS: Record<string, string> = {
   cafe: "Café", restaurant: "Restaurant", salon: "Coiffure", shop: "Magasin",
   beauty: "Beauté / Spa", gym: "Salle de sport", other: "Autre",

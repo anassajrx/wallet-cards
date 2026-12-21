@@ -1,22 +1,26 @@
-import type { CardView } from "@/lib/types";
+"use client";
 
-export function LoyaltyCard({ card }: { card: CardView }) {
+import type { CardView } from "@/lib/types";
+import { useT } from "./LangProvider";
+
+export function LoyaltyCard({ card, hero = false }: { card: CardView; hero?: boolean }) {
+  const t = useT();
   const p = card.program;
   const b = p.business;
   const progress = card.balance % p.goal;
   const ready = Math.floor(card.balance / p.goal);
   return (
-    <div className="lcard" style={{ background: p.card_color, color: p.text_color }}>
+    <div className={hero ? "lcard hero" : "lcard"} style={{ background: p.card_color, color: p.text_color }}>
       <div className="lcard-head">
-        {b.logo_url ? <img src={b.logo_url} alt="" className="lcard-logo" /> : <div className="lcard-logo lcard-initial">{b.name[0]}</div>}
+        {b.logo_url ? <img src={b.logo_url} alt="" className="lcard-logo" /> : <div className="lcard-logo lcard-initial">{[...b.name][0]}</div>}
         <div>
-          <div className="lcard-biz">{b.name}</div>
-          <div className="lcard-prog">{p.name}</div>
+          <div className="lcard-biz"><bdi>{b.name}</bdi></div>
+          <div className="lcard-prog"><bdi>{t(p.name)}</bdi></div>
         </div>
       </div>
 
       {p.kind === "stamps" ? (
-        <div className="stamps" style={{ gridTemplateColumns: `repeat(${Math.min(p.goal, 5)}, 1fr)` }}>
+        <div className="stamps" role="img" aria-label={`${progress} / ${p.goal}`} style={{ gridTemplateColumns: `repeat(${Math.min(p.goal, 5)}, 1fr)` }}>
           {Array.from({ length: p.goal }).map((_, i) => (
             <div key={i} className={"stamp" + (i < progress ? " on" : "")} style={{ borderColor: p.text_color }}>
               {i < progress ? p.stamp_icon : ""}
@@ -25,16 +29,16 @@ export function LoyaltyCard({ card }: { card: CardView }) {
         </div>
       ) : (
         <div className="points">
-          <div className="points-num">{progress}<span> / {p.goal} pts</span></div>
-          <div className="bar" style={{ borderColor: p.text_color }}>
+          <div className="points-num">{progress}<span> / {p.goal} {t("points")}</span></div>
+          <div className="bar">
             <div style={{ width: `${(progress / p.goal) * 100}%`, background: p.text_color }} />
           </div>
         </div>
       )}
 
       <div className="lcard-foot">
-        <span>{card.customer.first_name}</span>
-        <span>{ready > 0 ? `🎁 ${ready} récompense${ready > 1 ? "s" : ""} prête${ready > 1 ? "s" : ""}` : `Récompense : ${p.reward_text}`}</span>
+        <bdi>{card.customer.first_name}</bdi>
+        <span>{ready > 1 ? t("🎁 {n} récompenses prêtes", { n: ready }) : ready === 1 ? t("🎁 Récompense prête") : <bdi>{t(p.reward_text)}</bdi>}</span>
       </div>
     </div>
   );

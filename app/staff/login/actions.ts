@@ -1,5 +1,6 @@
 "use server";
 
+import { getT } from "@/lib/lang";
 import { redirect } from "next/navigation";
 import { staffClient } from "@/lib/supabase/server";
 
@@ -10,12 +11,13 @@ function safeNext(next: string) {
 }
 
 export async function login(_prev: LoginState, form: FormData): Promise<LoginState> {
+  const { t } = await getT();
   const supabase = await staffClient();
   const { error } = await supabase.auth.signInWithPassword({
     email: String(form.get("email") || "").trim(),
     password: String(form.get("password") || ""),
   });
-  if (error) return { error: "Email ou mot de passe incorrect." };
+  if (error) return { error: t("Email ou mot de passe incorrect.") };
   redirect(safeNext(String(form.get("next") || "/staff")));
 }
 

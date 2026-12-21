@@ -1,13 +1,15 @@
 "use server";
 
+import { getT } from "@/lib/lang";
 import { staffClient } from "@/lib/supabase/server";
 import { appUrl } from "@/lib/env";
 
 // New one-time code for the counter screen (valid ~45 s). Checked in the DB: caller must be staff.
 export async function newCounterCode(programId: string, amount: number) {
+  const { t } = await getT();
   const supabase = await staffClient();
   const { data, error } = await supabase.rpc("create_stamp_code", { p_program: programId, p_amount: amount });
-  if (error || !data) return { error: "Impossible de créer le code." };
+  if (error || !data) return { error: t("Impossible de créer le code.") };
   return { url: `${appUrl()}/s/${(data as { code: string }).code}` };
 }
 

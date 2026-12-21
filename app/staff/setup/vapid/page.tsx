@@ -1,7 +1,6 @@
-import Link from "next/link";
+import { TopBar } from "@/components/TopBar";
 import { requireStaff } from "@/lib/staff";
 import { VapidGenerator } from "./VapidGenerator";
-import { googleWalletConfigured } from "@/lib/googleWallet";
 
 export const dynamic = "force-dynamic";
 
@@ -9,8 +8,8 @@ export default async function VapidSetup() {
   await requireStaff("/staff/setup/vapid");
   const configured = Boolean(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY);
   return (
-    <main>
-      <h1>Clés des notifications</h1>
+    <main lang="fr" dir="ltr">
+      <TopBar title="Configuration technique" back="/staff/settings" />
       {configured
         ? <p className="ok">Les notifications sont déjà configurées sur ce site.</p>
         : <p className="muted">Les notifications ne sont pas encore configurées.</p>}
@@ -22,13 +21,8 @@ export default async function VapidSetup() {
       </ol>
       <VapidGenerator />
       <div className="panel">
-        <strong>Google Wallet (Android)</strong>
-        {googleWalletConfigured()
-          ? <p className="ok">Configuré ✓ Le bouton « Ajouter à Google Wallet » apparaît sur les cartes.</p>
-          : <p className="muted">Pas encore configuré : ajoutez GOOGLE_WALLET_ISSUER_ID et GOOGLE_WALLET_SERVICE_ACCOUNT_JSON dans Vercel (voir ROADMAP.md).</p>}
         <p className="muted">Cron des rappels : {process.env.CRON_SECRET ? "configuré ✓" : "pas encore configuré"}</p>
       </div>
-      <Link className="btn secondary" href="/staff">Retour</Link>
     </main>
   );
 }

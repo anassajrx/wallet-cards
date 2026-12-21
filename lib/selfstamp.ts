@@ -1,6 +1,7 @@
 "use server";
 
 import { after } from "next/server";
+import { getT } from "@/lib/lang";
 import { adminClient } from "@/lib/supabase/admin";
 import { notifyCardChange } from "@/lib/push";
 
@@ -17,11 +18,12 @@ const MESSAGES: Record<string, string> = {
 
 // Customer scans a counter QR (live or sticker). No login: the card token identifies the card.
 export async function selfStamp(cardToken: string, code: string): Promise<SelfStampResult> {
-  if (!/^[a-f0-9]{36}$/.test(cardToken) || !/^[a-f0-9]{32}$/.test(code)) return { error: "QR code invalide." };
+  const { t } = await getT();
+  if (!/^[a-f0-9]{36}$/.test(cardToken) || !/^[a-f0-9]{32}$/.test(code)) return { error: t("QR code invalide.") };
   const { data, error } = await adminClient().rpc("self_stamp", { p_card_token: cardToken, p_code: code });
   if (error) {
     const key = Object.keys(MESSAGES).find((k) => error.message.includes(k));
-    return { error: key ? MESSAGES[key] : "Erreur, réessayez." };
+    return { error: t(key ? MESSAGES[key] : "Erreur, réessayez.") };
   }
   const card = data as { id: string } | null;
   if (card) after(async () => {
@@ -30,5 +32,5 @@ export async function selfStamp(cardToken: string, code: string): Promise<SelfSt
       .eq("card_id", card.id).eq("kind", "self").order("created_at", { ascending: false }).limit(1).maybeSingle();
     await notifyCardChange(cardToken, "add", ev?.amount ?? 1);
   });
-  return { ok: "Tampon ajouté ! 🎉" };
+  return { ok: t("C'est ajouté ! 🎉") };
 }

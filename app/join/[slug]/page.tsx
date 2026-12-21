@@ -1,15 +1,20 @@
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import { LoyaltyCard } from "@/components/LoyaltyCard";
+import { TopBar } from "@/components/TopBar";
+import { getT } from "@/lib/lang";
 import { adminClient } from "@/lib/supabase/admin";
+import type { CardView } from "@/lib/types";
 import { JoinForm } from "./JoinForm";
 
 export const dynamic = "force-dynamic";
 
 export default async function JoinPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  const { t } = await getT();
   const db = adminClient();
   const { data: program } = await db
-    .from("programs").select("*, business:businesses(name)").eq("slug", slug).eq("active", true).maybeSingle();
+    .from("programs").select("*, business:businesses(*)").eq("slug", slug).eq("active", true).maybeSingle();
   if (!program) notFound();
 
   // Already joined on this device? Open the existing card.
@@ -19,11 +24,14 @@ export default async function JoinPage({ params }: { params: Promise<{ slug: str
     if (card) redirect(`/c/${card.public_token}`);
   }
 
-  const goal = program.kind === "stamps" ? `${program.goal} tampons` : `${program.goal} points`;
+  const vars = { goal: program.goal, reward: t(program.reward_text) };
+  const empty = { balance: 0, customer: { first_name: t("Votre prénom"), phone: null }, program } as unknown as CardView;
   return (
     <main>
-      <h1>{program.business.name}</h1>
-      <p className="muted">{program.name} : {goal} = {program.reward_text}</p>
+      <TopBar title={program.business.name} />
+      <LoyaltyCard card={empty} />
+      <h1>{t("Votre carte, en 10 secondes")}</h1>
+      <p className="muted">{program.kind === "stamps" ? t("{goal} tampons = {reward}", vars) : t("{goal} points = {reward}", vars)}</p>
       <JoinForm slug={slug} />
     </main>
   );

@@ -2,10 +2,12 @@
 
 import jsQR from "jsqr";
 import { useEffect, useRef, useState } from "react";
+import { useT } from "./LangProvider";
 
 // Camera QR scanner (iPhone Safari, Android Chrome). Calls onCode once with the first
 // decoded text that `accept` returns a value for.
 export function QrScanner({ accept, onCode }: { accept: (text: string) => string | null; onCode: (value: string) => void }) {
+  const t = useT();
   const video = useRef<HTMLVideoElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [error, setError] = useState<string | null>(null);
@@ -61,7 +63,7 @@ export function QrScanner({ accept, onCode }: { accept: (text: string) => string
       <video ref={video} playsInline muted />
       <div className="scanner-frame" />
       <canvas ref={canvas} hidden />
-      {error && <div className="error">{error}</div>}
+      {error && <div className="error">{t(error)}</div>}
     </div>
   );
 }

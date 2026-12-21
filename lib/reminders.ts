@@ -1,6 +1,7 @@
 import "server-only";
 import { adminClient } from "@/lib/supabase/admin";
 import { pushConfigured, pushToCard } from "@/lib/push";
+import { isLang, tr } from "@/lib/i18n";
 import { syncGoogleCard } from "@/lib/googleWallet";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -19,7 +20,7 @@ export async function sendInactiveReminders(maxCards = 500) {
     // Cards reachable by Web Push or Google Wallet.
     const { data: cards } = await db
       .from("cards")
-      .select("id, public_token, balance, last_activity_at, google_object_id, push_subscriptions(id)")
+      .select("*, push_subscriptions(id)")
       .eq("program_id", p.id)
       .lt("last_activity_at", cutoff)
       .limit(maxCards);
@@ -33,15 +34,15 @@ export async function sendInactiveReminders(maxCards = 500) {
     for (const n of done ?? []) if ((lastReminder.get(n.card_id) ?? "") < n.created_at) lastReminder.set(n.card_id, n.created_at);
 
     const biz = (p.business as unknown as { name: string }).name;
-    const unit = p.kind === "stamps" ? "tampon" : "point";
     for (const c of cards) {
       checked++;
       const prev = lastReminder.get(c.id);
       if (prev && prev > c.last_activity_at) continue;
       const left = p.goal - (c.balance % p.goal);
+      const lang = isLang(c.lang) ? c.lang : "fr"; // column added by migration 0003
       const body = c.balance >= p.goal
-        ? `Votre récompense vous attend : ${p.reward_text} 🎁`
-        : `Ça fait longtemps ! Plus que ${left} ${unit}${left > 1 ? "s" : ""} avant : ${p.reward_text}.`;
+        ? tr(lang, "Votre récompense vous attend : {reward} 🎁", { reward: tr(lang, p.reward_text) })
+        : tr(lang, "Ça fait longtemps ! Plus que {left} avant : {reward}.", { left, reward: tr(lang, p.reward_text) });
       const hasPush = (c.push_subscriptions as unknown as unknown[]).length > 0;
       if (!hasPush && !c.google_object_id) continue;
       const pushed = hasPush && pushConfigured()

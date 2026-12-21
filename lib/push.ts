@@ -1,6 +1,7 @@
 import "server-only";
 import { sendNotification, setVapidDetails } from "web-push";
 import { adminClient } from "@/lib/supabase/admin";
+import { isLang, tr } from "@/lib/i18n";
 import { syncGoogleCard } from "@/lib/googleWallet";
 
 export type PushPayload = { title: string; body: string; url: string };
@@ -102,23 +103,23 @@ export async function broadcastToBusiness(businessId: string, title: string, bod
 export async function notifyCardChange(token: string, action: "add" | "redeem", amount = 1) {
   const { data: card } = await adminClient()
     .from("cards")
-    .select("id, balance, program:programs(kind, goal, reward_text, business:businesses(name))")
+    .select("*, program:programs(kind, goal, reward_text, business:businesses(name))")
     .eq("public_token", token)
     .maybeSingle();
   if (!card) return;
   const p = card.program as unknown as { kind: string; goal: number; reward_text: string; business: { name: string } };
-  const unit = p.kind === "stamps" ? "tampon" : "point";
+  const lang = isLang(card.lang) ? card.lang : "fr"; // column added by migration 0003
   const url = `/c/${token}`;
   let msg: PushPayload;
   let walletMessage = false;
   if (action === "redeem") {
-    msg = { title: p.business.name, body: `Merci ! Votre récompense « ${p.reward_text} » a été utilisée.`, url };
+    msg = { title: p.business.name, body: tr(lang, "Merci ! Votre récompense « {reward} » a été utilisée.", { reward: tr(lang, p.reward_text) }), url };
   } else if (card.balance >= p.goal && card.balance - amount < p.goal) {
-    msg = { title: `🎁 ${p.business.name}`, body: `Votre récompense est prête : ${p.reward_text} !`, url };
+    msg = { title: `🎁 ${p.business.name}`, body: tr(lang, "Votre récompense est prête : {reward} !", { reward: tr(lang, p.reward_text) }), url };
     walletMessage = true; // Google limits wallet notifications, so only for rewards
   } else {
     const left = p.goal - (card.balance % p.goal);
-    msg = { title: p.business.name, body: `+${amount} ${unit}${amount > 1 ? "s" : ""} ! Plus que ${left} avant : ${p.reward_text}.`, url };
+    msg = { title: p.business.name, body: tr(lang, p.kind === "stamps" ? "Tampons : +{n}. Plus que {left} avant : {reward}." : "Points : +{n}. Plus que {left} avant : {reward}.", { n: amount, left, reward: tr(lang, p.reward_text) }), url };
   }
   await Promise.all([
     configure() ? pushToCard(card.id, action === "redeem" ? "redeem" : walletMessage ? "reward" : "stamp", msg) : Promise.resolve(0),

@@ -1,5 +1,6 @@
 "use server";
 
+import { getT } from "@/lib/lang";
 import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/staff";
 import { adminClient } from "@/lib/supabase/admin";
@@ -12,17 +13,18 @@ async function requireOwner(businessId: string) {
 }
 
 export async function saveStampMode(_prev: SettingsState, form: FormData): Promise<SettingsState> {
+  const { t } = await getT();
   const businessId = String(form.get("business_id") || "");
   const mode = String(form.get("stamp_mode") || "");
   const hours = Math.floor(Number(form.get("cooldown") || 4));
-  if (!(await requireOwner(businessId))) return { error: "Seul le propriétaire peut changer ce réglage." };
-  if (!["staff_scan", "live_qr", "sticker"].includes(mode)) return { error: "Mode invalide." };
-  if (!(hours >= 1 && hours <= 720)) return { error: "Délai entre 1 et 720 heures." };
+  if (!(await requireOwner(businessId))) return { error: t("Seul le propriétaire peut changer ce réglage.") };
+  if (!["staff_scan", "live_qr", "sticker"].includes(mode)) return { error: t("Mode invalide.") };
+  if (!(hours >= 1 && hours <= 720)) return { error: t("Délai entre 1 et 720 heures.") };
   const { error } = await adminClient().from("businesses")
     .update({ stamp_mode: mode, sticker_cooldown_hours: hours }).eq("id", businessId);
-  if (error) return { error: "Erreur, réessayez." };
+  if (error) return { error: t("Erreur, réessayez.") };
   revalidatePath("/staff/settings");
-  return { ok: "Enregistré ✓" };
+  return { ok: t("Enregistré ✓") };
 }
 
 // New sticker QR: the old printed sticker stops working.

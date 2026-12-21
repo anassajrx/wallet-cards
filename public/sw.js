@@ -5,12 +5,14 @@ self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener("push", (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data && event.data.text() }; }
+  const card = /^\/c\/[a-f0-9]{36}/.exec(data.url || "");
+  const icon = card ? card[0] + "/icon/192" : "/icon";
   const title = data.title || "Carte fidélité";
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || "",
-      icon: "/icon",
-      badge: "/icon",
+      icon,
+      badge: icon,
       data: { url: data.url || "/" },
     })
   );

@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Icon } from "@/components/Icon";
+import { InstallGuide } from "@/components/InstallGuide";
+import { TopBar } from "@/components/TopBar";
+import { dateLocale } from "@/lib/i18n";
+import { getT } from "@/lib/lang";
 import { requireStaff } from "@/lib/staff";
-import { appUrl } from "@/lib/env";
 import { logout } from "./login/actions";
 
 export const dynamic = "force-dynamic";
@@ -16,70 +20,56 @@ async function openCard(form: FormData) {
 
 export default async function StaffHome({ searchParams }: { searchParams: Promise<{ bad?: string }> }) {
   const { bad } = await searchParams;
+  const { lang, t } = await getT();
   const { supabase, user, memberships } = await requireStaff("/staff");
-  const businessIds = memberships.map((m) => (m.business as unknown as { id: string }).id);
-  const { data: programs } = businessIds.length
-    ? await supabase.from("programs").select("name, slug, business_id").in("business_id", businessIds)
-    : { data: [] };
+  if (memberships.length === 0) redirect("/staff/onboarding");
+  const business = memberships[0].business as unknown as { name: string };
 
-  // Recent activity across this staff member's businesses (RLS limits it to their cards).
-  const { data: recent } = await supabase
-    .from("stamp_events")
-    .select("kind, amount, created_at, card:cards(public_token, customer:customers(first_name))")
-    .order("created_at", { ascending: false })
-    .limit(10);
+  // RLS limits all of this to the staff member's own businesses.
+  const week = new Date(Date.now() - 7 * 86_400_000).toISOString();
+  const [{ count: cards }, { count: visits }, { data: recent }] = await Promise.all([
+    supabase.from("cards").select("id", { count: "exact", head: true }),
+    supabase.from("stamp_events").select("id", { count: "exact", head: true }).in("kind", ["add", "self"]).gt("created_at", week),
+    supabase.from("stamp_events")
+      .select("kind, amount, created_at, card:cards(public_token, customer:customers(first_name))")
+      .order("created_at", { ascending: false }).limit(10),
+  ]);
 
   return (
     <main>
-      <h1>Espace commerçant</h1>
-      <p className="muted">Connecté : {user.email}</p>
-
-      {memberships.length === 0 && (
-        <div className="panel">
-          <p>Ce compte n&apos;est lié à aucun commerce.</p>
-          <Link className="btn" href="/staff/onboarding">Créer mon commerce</Link>
-        </div>
-      )}
-
-      <div className="panel">
-        <strong>Ajouter des tampons ou des points</strong>
-        <Link className="btn" href="/staff/scan">📷 Scanner une carte</Link>
-        <p className="muted">Ou collez le lien / code de la carte :</p>
-        <form action={openCard}>
-          <input name="code" placeholder="Lien ou code de la carte" autoComplete="off" />
-          <button className="secondary" type="submit">Ouvrir la carte</button>
-          {bad && <div className="error">Code invalide.</div>}
-        </form>
+      <TopBar title={business.name} />
+      <div className="stats">
+        <div><b>{cards ?? 0}</b><span className="muted">{t("cartes clients")}</span></div>
+        <div><b>{visits ?? 0}</b><span className="muted">{t("passages sur 7 jours")}</span></div>
       </div>
+      <Link className="btn" href="/staff/scan"><Icon name="scan" />{t("Scanner une carte")}</Link>
 
-      <div className="panel">
-        <strong>Activité récente</strong>
-        {(recent ?? []).length === 0 && <p className="muted">Aucune activité pour l&apos;instant.</p>}
+      <InstallGuide id="staff" icon="/icon/192" title={t("Votre espace sur l'écran d'accueil")}
+        text={t("Ouvrez la caisse fidélité en un geste, comme une application.")} />
+
+      <h2>{t("Activité récente")}</h2>
+      <div className="panel rows">
+        {(recent ?? []).length === 0 && <p className="muted">{t("Aucune activité. Affichez votre QR code pour inscrire vos premiers clients.")}</p>}
         {(recent ?? []).map((e, i) => {
           const card = e.card as unknown as { public_token: string; customer: { first_name: string } } | null;
           return (
-            <Link className="row" key={i} href={card ? `/staff/card/${card.public_token}` : "/staff"} style={{ color: "inherit", textDecoration: "none" }}>
-              <span>{card?.customer.first_name ?? "?"} · {e.kind === "redeem" ? "🎁 récompense" : `+${e.amount}${e.kind === "self" ? " (QR)" : ""}`}</span>
-              <span className="muted">{new Date(e.created_at).toLocaleString("fr-MA", { timeZone: "Africa/Casablanca", dateStyle: "short", timeStyle: "short" })}</span>
+            <Link className="row" key={i} href={card ? `/staff/card/${card.public_token}` : "/staff"}>
+              <span><bdi>{card?.customer.first_name ?? "?"}</bdi> · {e.kind === "redeem" ? t("récompense offerte") : <bdi dir="ltr">+{e.amount}</bdi>}</span>
+              <span className="muted">{new Date(e.created_at).toLocaleString(dateLocale(lang), { timeZone: "Africa/Casablanca", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
             </Link>
           );
         })}
       </div>
 
-      {(programs ?? []).map((p) => (
-        <div className="panel" key={p.slug}>
-          <strong>{p.name}</strong>
-          <p className="muted">Lien d&apos;inscription à mettre en QR code au comptoir :</p>
-          <code style={{ wordBreak: "break-all" }}>{appUrl()}/join/{p.slug}</code>
-          <Link className="btn secondary" href={`/staff/qr/${p.slug}`}>Afficher le QR d&apos;inscription</Link>
-        </div>
-      ))}
+      <h2>{t("La caméra ne marche pas ?")}</h2>
+      <form action={openCard}>
+        <label htmlFor="code">{t("Collez le lien ou le code de la carte")}</label>
+        <input id="code" name="code" autoComplete="off" required />
+        <button className="secondary" type="submit">{t("Ouvrir la carte")}</button>
+        {bad && <div className="error" role="alert">{t("Code invalide.")}</div>}
+      </form>
 
-      <Link className="btn" href="/staff/broadcast">🔔 Envoyer une notification</Link>
-      <Link className="btn secondary" href="/staff/counter">Écran comptoir (QR en direct)</Link>
-      <Link className="btn secondary" href="/staff/settings">⚙️ Réglages</Link>
-      <Link className="btn secondary" href="/staff/setup/vapid">Configurer les notifications</Link>
-      <form action={logout}><button className="secondary" type="submit">Se déconnecter</button></form>
+      <form action={logout}><button className="quiet" type="submit"><span>{t("Se déconnecter")} (<bdi>{user.email}</bdi>)</span></button></form>
     </main>
   );
 }

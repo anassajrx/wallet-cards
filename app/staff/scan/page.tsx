@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { TopBar } from "@/components/TopBar";
+import { getT } from "@/lib/lang";
 import { requireStaff } from "@/lib/staff";
 import { Scanner } from "./Scanner";
 
@@ -6,12 +7,12 @@ export const dynamic = "force-dynamic";
 
 export default async function ScanPage() {
   await requireStaff("/staff/scan");
+  const { t } = await getT();
   return (
     <main>
-      <h1>Scanner une carte</h1>
-      <p className="muted">Visez le QR code affiché sur la carte du client.</p>
+      <TopBar title={t("Scanner une carte")} back="/staff" />
       <Scanner />
-      <Link className="btn secondary" href="/staff">Retour</Link>
+      <p className="muted center">{t("Visez le QR code affiché sur la carte du client.")}</p>
     </main>
   );
 }
