@@ -1,5 +1,4 @@
 // Arabic translations, keyed by the French text used in t("...").
-// Phone menus are often in French even when the app is in Arabic, so install steps show both labels.
 export const AR: Record<string, string> = {
   "1 café offert": "قهوة مجانية",
   "1 dessert offert": "تحلية مجانية",
@@ -57,8 +56,6 @@ export const AR: Record<string, string> = {
   "Cette carte n'appartient pas à votre commerce.": "هذه البطاقة لا تخص متجرك.",
   "Changer le QR (l'ancien ne marchera plus)": "تغيير الرمز (سيتوقف الرمز القديم)",
   "Chargement...": "جارٍ التحميل...",
-  "Choisissez « Ajouter à l'écran d'accueil »": "اختر «إضافة إلى الشاشة الرئيسية» (Ajouter à l'écran d'accueil)",
-  "Choisissez « Sur l'écran d'accueil »": "اختر «إضافة إلى الشاشة الرئيسية» (Sur l'écran d'accueil)",
   "Clés des notifications": "مفاتيح الإشعارات",
   "Code invalide.": "الرمز غير صالح.",
   "Collez le lien ou le code de la carte": "ألصق رابط البطاقة أو رمزها",
@@ -209,12 +206,6 @@ export const AR: Record<string, string> = {
   "Tampons : +{n}. Plus que {left} avant : {reward}.": "الأختام: +{n}. المتبقي {left} للحصول على: {reward}.",
   "Tampons pour la récompense": "عدد الأختام للمكافأة",
   "Titre": "العنوان",
-  "Touchez le menu ⋮ du navigateur": "اضغط على قائمة المتصفح ⋮",
-  "Touchez les trois points en bas de l'écran": "اضغط على النقاط الثلاث أسفل الشاشة",
-  "Touchez « Ajouter » pour confirmer": "اضغط «إضافة» للتأكيد (Ajouter)",
-  "Touchez « Partager »": "اضغط «مشاركة» (Partager)",
-  "Touchez « Partager » dans la barre de Safari": "اضغط «مشاركة» في شريط Safari (Partager)",
-  "Touchez « Partager » à côté de l'adresse": "اضغط «مشاركة» بجانب العنوان (Partager)",
   "Type": "النوع",
   "Type de commerce": "نوع النشاط",
   "Type de récompense": "نوع المكافأة",
@@ -292,4 +283,10 @@ export const AR: Record<string, string> = {
   "Compte suspendu": "الحساب موقوف",
   "L'accès à ce commerce est suspendu. Contactez l'administrateur du service.": "الوصول إلى هذا المتجر موقوف. تواصل مع مشرف الخدمة.",
   "Ce commerce n'est pas actif pour le moment.": "هذا المتجر غير نشط حاليًا.",
+  "Touchez ici pour commencer": "اضغط هنا للبدء",
+  "Touchez ce bouton": "اضغط على هذا الزر",
+  "Touchez « {label} »": "اضغط «{label}»",
+  "Descendez, puis touchez « {label} »": "انزل للأسفل ثم اضغط «{label}»",
+  "C'est prêt ! Ouvrez-la depuis son icône.": "جاهزة! افتحها من أيقونتها.",
+  "Touchez « {label} » si vous le voyez": "اضغط «{label}» إن ظهر لك",
 };

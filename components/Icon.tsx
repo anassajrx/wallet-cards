@@ -6,6 +6,7 @@ const PATHS = {
   bell: "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4",
   settings: "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4",
   back: "M15 5l-7 7 7 7",
+  down: "M5 9l7 7 7-7",
   next: "M9 5l7 7-7 7",
   gift: "M4 10h16v3H4zM5.5 13v7h13v-7M12 10v10M12 10c-5 0-5-6-2-6 2 0 2 4 2 6zM12 10c5 0 5-6 2-6-2 0-2 4-2 6z",
   share: "M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2",

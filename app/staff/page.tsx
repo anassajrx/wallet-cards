@@ -47,7 +47,7 @@ export default async function StaffHome({ searchParams }: { searchParams: Promis
       </div>
       <Link className="btn" href="/staff/scan"><Icon name="scan" />{t("Scanner une carte")}</Link>
 
-      <InstallGuide id="staff" icon="/icon/192" title={t("Votre espace sur l'écran d'accueil")}
+      <InstallGuide name={t("Commerçant")} id="staff" icon="/icon/192" title={t("Votre espace sur l'écran d'accueil")}
         text={t("Ouvrez la caisse fidélité en un geste, comme une application.")} />
 
       <h2>{t("Activité récente")}</h2>

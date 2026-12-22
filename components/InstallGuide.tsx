@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { Icon, type IconName } from "./Icon";
+import { InstallCoach, type CoachMode } from "./InstallCoach";
 import { useT } from "./LangProvider";
 
 type InstallEvent = Event & { prompt: () => Promise<unknown>; userChoice: Promise<{ outcome: string }> };
 type Bip = Window & { __bip?: InstallEvent | null };
-type Mode = "ios-safari" | "ios-safari-new" | "ios-other" | "ios-inapp" | "android" | "android-inapp";
+type Mode = CoachMode | "ios-inapp" | "android-inapp";
 
 const DAY = 86_400_000;
 const MAX_AUTO = 3; // never nag more than 3 times
@@ -36,10 +37,11 @@ function write(key: string, v: object) {
 }
 
 // Guides the user to put the page on the Home Screen, the same way on iPhone and Android.
-// Android: real one-tap install when the browser offers it. iPhone: Apple only allows the manual way, so we show the steps.
+// Android: real one-tap install when the browser offers it. Otherwise (iPhone always, Apple only allows the manual way) InstallCoach guides the taps.
+// In-app browsers (Instagram...) cannot install: the sheet sends the user to Chrome or Safari.
 // `auto` opens the sheet by itself; the inline panel always lets the user reopen it.
-export function InstallGuide({ id, title, text, icon, auto = false }:
-  { id: string; title: string; text: string; icon: string; auto?: boolean }) {
+export function InstallGuide({ id, name, title, text, icon, auto = false }:
+  { id: string; name: string; title: string; text: string; icon: string; auto?: boolean }) {
   const t = useT();
   const [mode, setMode] = useState<Mode | null>(null);
   const [event, setEvent] = useState<InstallEvent | null>(null);
@@ -103,16 +105,10 @@ export function InstallGuide({ id, title, text, icon, auto = false }:
     window.location.href = `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;package=com.android.chrome;end`;
   };
 
-  const add: [IconName, string] = ["addBox", t("Choisissez « Sur l'écran d'accueil »")];
-  const confirm: [IconName, string] = ["check", t("Touchez « Ajouter » pour confirmer")];
-  const steps: Record<Mode, [IconName, string][]> = {
-    "ios-safari": [["share", t("Touchez « Partager » dans la barre de Safari")], add, confirm],
-    "ios-safari-new": [["more", t("Touchez les trois points en bas de l'écran")], ["share", t("Touchez « Partager »")], add, confirm],
-    "ios-other": [["share", t("Touchez « Partager » à côté de l'adresse")], add, confirm],
-    "ios-inapp": [["copy", t("Copiez le lien avec le bouton ci-dessous")], ["compass", t("Ouvrez Safari et collez le lien")]],
-    android: [["dots", t("Touchez le menu ⋮ du navigateur")], ["addBox", t("Choisissez « Ajouter à l'écran d'accueil »")], confirm],
-    "android-inapp": [["compass", t("Ouvrez cette page dans Chrome avec le bouton ci-dessous")]],
-  };
+  const inApp: [IconName, string][] = mode === "ios-inapp"
+    ? [["copy", t("Copiez le lien avec le bouton ci-dessous")], ["compass", t("Ouvrez Safari et collez le lien")]]
+    : [["compass", t("Ouvrez cette page dans Chrome avec le bouton ci-dessous")]];
+  const coach = mode !== "ios-inapp" && mode !== "android-inapp" && !event && !done ? mode : null;
 
   return (
     <>
@@ -127,7 +123,8 @@ export function InstallGuide({ id, title, text, icon, auto = false }:
         </section>
       )}
 
-      {open && (
+      {open && coach && <InstallCoach mode={coach} icon={icon} name={name} onClose={() => setOpen(false)} />}
+      {open && !coach && (
         <div className="sheet-back" onClick={() => setOpen(false)}>
           <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="install-title" onClick={(e) => e.stopPropagation()}>
             <button type="button" className="iconbtn sheet-close" onClick={() => setOpen(false)} aria-label={t("Fermer")}><Icon name="close" /></button>
@@ -142,18 +139,17 @@ export function InstallGuide({ id, title, text, icon, auto = false }:
               <>
                 <h2 id="install-title">{title}</h2>
                 <p className="muted">{text}</p>
-                {mode === "android" && event ? (
+                {event ? (
                   <button type="button" onClick={install}>{t("Ajouter maintenant")}</button>
                 ) : (
                   <>
                     <ol className="guide">
-                      {steps[mode].map(([name, label], i) => (
-                        <li key={i}><span className="guide-n">{i + 1}</span><span>{label}</span><span className="tile"><Icon name={name} /></span></li>
+                      {inApp.map(([glyph, label], i) => (
+                        <li key={i}><span className="guide-n">{i + 1}</span><span>{label}</span><span className="tile"><Icon name={glyph} /></span></li>
                       ))}
                     </ol>
                     {mode === "ios-inapp" && <button type="button" onClick={copyLink}>{copied ? t("Lien copié") : t("Copier le lien")}</button>}
                     {mode === "android-inapp" && <button type="button" onClick={openInChrome}>{t("Ouvrir dans Chrome")}</button>}
-                    {mode === "ios-safari" && <div className="guide-arrow" aria-hidden="true">↓</div>}
                   </>
                 )}
                 <button type="button" className="quiet" onClick={() => setOpen(false)}>{t("Plus tard")}</button>

@@ -126,6 +126,8 @@ Staff scanning always keeps working in every mode.
 - ✅ `cards.lang` (migration `0003_card_lang.sql`): push messages and reminders in the customer's language. Without it they stay in French.
 - ✅ Staff bottom tabs, `/staff/qr` (all QR codes), two numbers on the home page (cards, visits over 7 days). `/staff/setup/vapid` stays French (technical, used once).
 
+- ✅ `components/InstallCoach.tsx` (batch 11): when there is no one-tap install, one full-screen guide with an arrow on the browser's real button and a small phone looping the next taps (iOS 26: ••• → Partager → Voir plus → scroll → Sur l'écran d'accueil → Ajouter). Menu words follow the phone's language. A page cannot see taps in the browser's menus; it only moves on when the window loses focus.
+
 ### Phase 8 — Super admin ✅ code (⏸ owner runs migration 0004 and adds their account)
 - ✅ `/staff/admin` (short link `/admin`): all businesses with search and totals; create a business with its owner login; per business: open its space as owner, add/remove logins, set passwords, suspend/reactivate, delete (name typed to confirm).
 - ✅ Role = a row in `platform_admins`, written only from the Supabase SQL Editor (`0004_super_admin.sql`). Every admin page/action calls `requirePlatformAdmin()`; anyone else gets a 404.
@@ -161,6 +163,7 @@ npm run dev                  # http://localhost:3000
 ```
 
 ## Batch log
+- **Batch 11 (2026-12-22)** — Animated Home Screen guide (arrow + tap demo), "Voir plus" step for recent iPhones.
 - **Batch 10 (2026-12-21)** — Super admin (Phase 8). Permission rules tested in PGlite, pages in Chromium with a mock Supabase.
 - **Batch 9 (2026-12-21)** — Google Wallet parked; Home Screen install guide for iPhone and Android; mobile-first redesign; French + Arabic (Phase 7). Tested in Chromium with iPhone/Android profiles against a mock Supabase, not yet on real phones. Agents can now open the live site.
 - **Batch 8 (2026-12-20)** — Card editor + self-serve sign-up/onboarding (Phase 6).
