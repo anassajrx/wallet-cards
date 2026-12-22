@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { Icon, type IconName } from "./Icon";
-import { InstallCoach, type CoachMode } from "./InstallCoach";
+import { InstallSteps, type StepsMode } from "./InstallSteps";
 import { useT } from "./LangProvider";
 
 type InstallEvent = Event & { prompt: () => Promise<unknown>; userChoice: Promise<{ outcome: string }> };
 type Bip = Window & { __bip?: InstallEvent | null };
-type Mode = CoachMode | "ios-inapp" | "android-inapp";
+type Mode = StepsMode | "ios-inapp" | "android-inapp";
 
 const DAY = 86_400_000;
 const MAX_AUTO = 3; // never nag more than 3 times
@@ -22,8 +22,8 @@ function detect(): Mode | null {
   const inApp = /Instagram|FBAN|FBAV|TikTok|musical_ly|BytedanceWebview|Snapchat|; wv\)/i.test(ua);
   if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) {
     if (inApp) return "ios-inapp";
-    if (/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua)) return "ios-other";
-    return Number(ua.match(/Version\/(\d+)/)?.[1] ?? 0) >= 26 ? "ios-safari-new" : "ios-safari";
+    // Before iOS 26 the share menu has no "Voir plus" button. Only Safari tells its real version.
+    return Number(ua.match(/Version\/(\d+)/)?.[1] ?? 26) >= 26 ? "ios" : "ios-old";
   }
   if (/Android/.test(ua)) return inApp ? "android-inapp" : "android";
   return null;
@@ -37,11 +37,11 @@ function write(key: string, v: object) {
 }
 
 // Guides the user to put the page on the Home Screen, the same way on iPhone and Android.
-// Android: real one-tap install when the browser offers it. Otherwise (iPhone always, Apple only allows the manual way) InstallCoach guides the taps.
+// Android: real one-tap install when the browser offers it. Otherwise (iPhone always, Apple only allows the manual way) InstallSteps shows the taps.
 // In-app browsers (Instagram...) cannot install: the sheet sends the user to Chrome or Safari.
 // `auto` opens the sheet by itself; the inline panel always lets the user reopen it.
-export function InstallGuide({ id, name, title, text, icon, auto = false }:
-  { id: string; name: string; title: string; text: string; icon: string; auto?: boolean }) {
+export function InstallGuide({ id, title, text, icon, auto = false }:
+  { id: string; title: string; text: string; icon: string; auto?: boolean }) {
   const t = useT();
   const [mode, setMode] = useState<Mode | null>(null);
   const [event, setEvent] = useState<InstallEvent | null>(null);
@@ -108,7 +108,6 @@ export function InstallGuide({ id, name, title, text, icon, auto = false }:
   const inApp: [IconName, string][] = mode === "ios-inapp"
     ? [["copy", t("Copiez le lien avec le bouton ci-dessous")], ["compass", t("Ouvrez Safari et collez le lien")]]
     : [["compass", t("Ouvrez cette page dans Chrome avec le bouton ci-dessous")]];
-  const coach = mode !== "ios-inapp" && mode !== "android-inapp" && !event && !done ? mode : null;
 
   return (
     <>
@@ -123,8 +122,7 @@ export function InstallGuide({ id, name, title, text, icon, auto = false }:
         </section>
       )}
 
-      {open && coach && <InstallCoach mode={coach} icon={icon} name={name} onClose={() => setOpen(false)} />}
-      {open && !coach && (
+      {open && (
         <div className="sheet-back" onClick={() => setOpen(false)}>
           <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="install-title" onClick={(e) => e.stopPropagation()}>
             <button type="button" className="iconbtn sheet-close" onClick={() => setOpen(false)} aria-label={t("Fermer")}><Icon name="close" /></button>
@@ -141,6 +139,8 @@ export function InstallGuide({ id, name, title, text, icon, auto = false }:
                 <p className="muted">{text}</p>
                 {event ? (
                   <button type="button" onClick={install}>{t("Ajouter maintenant")}</button>
+                ) : mode !== "ios-inapp" && mode !== "android-inapp" ? (
+                  <InstallSteps mode={mode} />
                 ) : (
                   <>
                     <ol className="guide">

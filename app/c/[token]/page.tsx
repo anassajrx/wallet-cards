@@ -53,7 +53,7 @@ export default async function CardPage({ params }: Props) {
         <div dangerouslySetInnerHTML={{ __html: qrSvg }} />
         <p className="muted">{t("Montrez ce code en caisse à chaque visite.")}</p>
       </div>
-      <InstallGuide name={p.business.name} auto id={token.slice(0, 12)} icon={`/c/${token}/icon/192`}
+      <InstallGuide auto id={token.slice(0, 12)} icon={`/c/${token}/icon/192`}
         title={t("Gardez votre carte à portée de main")}
         text={t("Ajoutez-la à votre écran d'accueil : elle s'ouvre comme une application.")} />
       <PushButton token={token} />

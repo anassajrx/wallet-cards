@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SubmitButton } from "@/components/SubmitButton";
 import { TabBar } from "@/components/TabBar";
 import { getT } from "@/lib/lang";
 import { viewedBusiness } from "@/lib/staff";
@@ -21,7 +22,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
       {viewed && (
         <form action={closeBusiness} className="viewing">
           <span>{t("Super admin : {name}", { name: viewed.name })}</span>
-          <button type="submit">{t("Quitter")}</button>
+          <SubmitButton>{t("Quitter")}</SubmitButton>
         </form>
       )}
       {children}

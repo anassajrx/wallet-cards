@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/Icon";
+import { SubmitButton } from "@/components/SubmitButton";
 import { TopBar } from "@/components/TopBar";
 import { CATEGORY_LABELS } from "@/lib/categories";
 import { dateLocale } from "@/lib/i18n";
@@ -37,7 +38,7 @@ export default async function AdminBusiness({ params }: { params: Promise<{ id: 
         <div><b>{programs.reduce((s, p) => s + (p.cards[0]?.count ?? 0), 0)}</b><span className="muted">{t("cartes clients")}</span></div>
         <div><b>{visits ?? 0}</b><span className="muted">{t("passages sur 7 jours")}</span></div>
       </div>
-      <form action={openBusiness.bind(null, id)}><button type="submit"><Icon name="home" />{t("Ouvrir son espace")}</button></form>
+      <form action={openBusiness.bind(null, id)}><SubmitButton><Icon name="home" />{t("Ouvrir son espace")}</SubmitButton></form>
       <p className="muted">{t("Vous verrez toutes ses pages et pourrez tout modifier, comme son propriétaire.")}</p>
 
       <h2>{t("Comptes de connexion")}</h2>
@@ -55,7 +56,7 @@ export default async function AdminBusiness({ params }: { params: Promise<{ id: 
 
       <h2>{t("Gestion")}</h2>
       <form action={setSuspended.bind(null, id, !b.suspended)}>
-        <button className="secondary" type="submit">{b.suspended ? t("Réactiver ce commerce") : t("Suspendre ce commerce")}</button>
+        <SubmitButton className="secondary">{b.suspended ? t("Réactiver ce commerce") : t("Suspendre ce commerce")}</SubmitButton>
       </form>
       <DeleteForm businessId={id} name={b.name} />
     </main>

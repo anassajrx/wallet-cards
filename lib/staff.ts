@@ -10,7 +10,12 @@ export const VIEW_COOKIE = "admin_business"; // business a super admin is curren
 type Biz = { id: string; name: string; slug: string; suspended?: boolean };
 type Membership = { role: "owner" | "staff"; business: Biz };
 
-const currentUser = cache(async () => (await (await staffClient()).auth.getUser()).data.user);
+// getClaims checks the session's signature here instead of asking Supabase on every page (much faster).
+// Business access and roles are still read from the database each time.
+const currentUser = cache(async () => {
+  const { data } = await (await staffClient()).auth.getClaims();
+  return data ? { id: data.claims.sub, email: data.claims.email } : null;
+});
 
 // Super admins are listed in platform_admins, filled only from the Supabase SQL Editor (migration 0004).
 export const isPlatformAdmin = cache(async (userId: string) => {

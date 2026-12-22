@@ -4,7 +4,7 @@ import { isLang, LANG_COOKIE } from "@/lib/i18n";
 
 // 1) First launch from the Home Screen: iPhone gives the installed app empty cookies, so its start URL
 //    carries ?l0=<lang> and we restore the language here (only if none is chosen yet).
-// 2) Keeps the staff Supabase session fresh (Next 16 "proxy", formerly middleware).
+// 2) Sends logged-out visitors to the login page and keeps the staff Supabase session fresh (Next 16 "proxy", formerly middleware).
 export async function proxy(request: NextRequest) {
   const l0 = request.nextUrl.searchParams.get("l0");
   const lang = isLang(l0) && !request.cookies.has(LANG_COOKIE) ? l0 : null;
@@ -24,7 +24,15 @@ export async function proxy(request: NextRequest) {
         },
       },
     });
-    await supabase.auth.getUser();
+    // Verified locally; only calls Supabase when the session must be renewed.
+    const { data } = await supabase.auth.getClaims();
+    if (!data && !/^\/staff\/(login|suspended)/.test(request.nextUrl.pathname)) {
+      const login = new URL("/staff/login", request.url);
+      login.searchParams.set("next", request.nextUrl.pathname);
+      const go = NextResponse.redirect(login);
+      if (lang) go.cookies.set(LANG_COOKIE, lang, { sameSite: "lax", maxAge: 60 * 60 * 24 * 365, path: "/" });
+      return go;
+    }
   }
   if (lang) response.cookies.set(LANG_COOKIE, lang, { sameSite: "lax", maxAge: 60 * 60 * 24 * 365, path: "/" });
   return response;

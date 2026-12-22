@@ -6,6 +6,7 @@ import { TopBar } from "@/components/TopBar";
 import { dateLocale } from "@/lib/i18n";
 import { getT } from "@/lib/lang";
 import { isPlatformAdmin, requireStaff } from "@/lib/staff";
+import { AutoRefresh } from "../c/[token]/AutoRefresh";
 import { logout } from "./login/actions";
 
 export const dynamic = "force-dynamic";
@@ -40,6 +41,7 @@ export default async function StaffHome({ searchParams }: { searchParams: Promis
 
   return (
     <main>
+      <AutoRefresh seconds={20} />
       <TopBar title={memberships[0].business.name} />
       <div className="stats">
         <div><b>{cards ?? 0}</b><span className="muted">{t("cartes clients")}</span></div>
@@ -47,7 +49,7 @@ export default async function StaffHome({ searchParams }: { searchParams: Promis
       </div>
       <Link className="btn" href="/staff/scan"><Icon name="scan" />{t("Scanner une carte")}</Link>
 
-      <InstallGuide name={t("Commerçant")} id="staff" icon="/icon/192" title={t("Votre espace sur l'écran d'accueil")}
+      <InstallGuide id="staff" icon="/icon/192" title={t("Votre espace sur l'écran d'accueil")}
         text={t("Ouvrez la caisse fidélité en un geste, comme une application.")} />
 
       <h2>{t("Activité récente")}</h2>

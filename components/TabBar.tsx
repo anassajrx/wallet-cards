@@ -1,9 +1,15 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "./Icon";
 import { useT } from "./LangProvider";
+
+// The tapped tab lights up at once, even if its page is still loading.
+function TabIcon({ icon }: { icon: IconName }) {
+  const { pending } = useLinkStatus();
+  return <span className={pending ? "tab-icon pending" : "tab-icon"}><Icon name={icon} size={icon === "scan" ? 28 : 24} /></span>;
+}
 
 const HIDDEN = ["/staff/login", "/staff/onboarding", "/staff/admin", "/staff/suspended"];
 
@@ -24,8 +30,8 @@ export function TabBar() {
       {tabs.map(([href, icon, label]) => {
         const on = href === "/staff" ? path === href : path.startsWith(href) || (href === "/staff/qr" && path === "/staff/counter");
         return (
-          <Link key={href} href={href} className={icon === "scan" ? "tab scan" : "tab"} aria-current={on ? "page" : undefined}>
-            <span className="tab-icon"><Icon name={icon} size={icon === "scan" ? 28 : 24} /></span>{label}
+          <Link key={href} href={href} prefetch className={icon === "scan" ? "tab scan" : "tab"} aria-current={on ? "page" : undefined}>
+            <TabIcon icon={icon} />{label}
           </Link>
         );
       })}
