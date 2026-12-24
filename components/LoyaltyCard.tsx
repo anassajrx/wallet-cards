@@ -7,8 +7,10 @@ export function LoyaltyCard({ card, hero = false }: { card: CardView; hero?: boo
   const t = useT();
   const p = card.program;
   const b = p.business;
-  const progress = card.balance % p.goal;
   const ready = Math.floor(card.balance / p.goal);
+  // A full card stays full until the reward is given; anything earned on top shows as "+n".
+  const extra = ready ? card.balance % p.goal : 0;
+  const progress = ready ? p.goal : card.balance;
   return (
     <div className={hero ? "lcard hero" : "lcard"} style={{ background: p.card_color, color: p.text_color }}>
       <div className="lcard-head">
@@ -38,7 +40,7 @@ export function LoyaltyCard({ card, hero = false }: { card: CardView; hero?: boo
 
       <div className="lcard-foot">
         <bdi>{card.customer.first_name}</bdi>
-        <span>{ready > 1 ? t("🎁 {n} récompenses prêtes", { n: ready }) : ready === 1 ? t("🎁 Récompense prête") : <bdi>{t(p.reward_text)}</bdi>}</span>
+        <span>{ready > 1 ? t("🎁 {n} récompenses prêtes", { n: ready }) : ready === 1 ? t("🎁 Récompense prête") : <bdi>{t(p.reward_text)}</bdi>}{extra > 0 && <> · <bdi dir="ltr">+{extra}</bdi></>}</span>
       </div>
     </div>
   );

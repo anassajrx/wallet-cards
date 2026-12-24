@@ -164,6 +164,7 @@ npm run dev                  # http://localhost:3000
 ```
 
 ## Batch log
+- **Batch 14 (2026-12-24)** — A full card keeps all its stamps until the reward is given (extra stamps show as "+n"). Promo reel screenshots in `docs/reel-screens/`.
 - **Batch 13 (2026-12-22)** — Animated guide replaced by a static one (the arrow pointed at the wrong side on a real iPhone).
 - **Batch 12 (2026-12-22)** — Speed: server moved to Frankfurt, local session check, preloaded tabs, instant loading state.
 - **Batch 11 (2026-12-22)** — Animated Home Screen guide (arrow + tap demo), "Voir plus" step for recent iPhones.

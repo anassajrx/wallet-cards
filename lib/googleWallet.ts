@@ -61,7 +61,7 @@ function buildClass(issuer: string, card: CardView) {
 
 function buildObject(issuer: string, card: CardView) {
   const p = card.program;
-  const progress = card.balance % p.goal;
+  const progress = card.balance >= p.goal ? p.goal : card.balance; // full until the reward is given
   const ready = Math.floor(card.balance / p.goal);
   return {
     id: objectIdFor(issuer, card.id),
